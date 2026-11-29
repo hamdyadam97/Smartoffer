@@ -1,8 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserChangeForm
 from import_export.admin import ImportExportMixin
 from import_export import resources, fields, widgets
 from core.models import Branch
+from .forms import NAME_FIELDS, FullNameMixin, split_full_name
 from .models import Person, BranchAccess, Role, Permission, EmployeeRole, EmployeePerformance
 
 
@@ -18,20 +20,35 @@ class PersonResource(resources.ModelResource):
         default=''
     )
 
+    # الاسم عمود واحد (full_name أو «الاسم») وبيتقسم لوحده على خانات الاسم
+    full_name = fields.Field(column_name='full_name')
+
     class Meta:
         model = Person
-        fields = ('email', 'first_name', 'second_name', 'third_name', 'forth_name',
-                  'mobile', 'phone', 'address', 'branch', 'is_staff', 'is_active', 'is_superuser',
-                  'password')
+        fields = ('email', 'full_name', 'mobile', 'phone', 'address', 'branch', 'is_staff', 'is_active',
+                  'is_superuser', 'password')
+        export_order = ('email', 'full_name')
         import_id_fields = ('email',)
         skip_unchanged = True
         report_skipped = True
+
+    def dehydrate_full_name(self, person):
+        return person.get_full_name()
 
     def before_import_row(self, row, **kwargs):
         # Set a default unusable password if not provided
         if not row.get('password'):
             row['password'] = '!defaultpassword123'
+        if not row.get('full_name'):
+            row['full_name'] = row.get('الاسم') or row.get('الاسم بالكامل') or ''
         return super().before_import_row(row, **kwargs)
+
+    def import_instance(self, instance, row, **kwargs):
+        super().import_instance(instance, row, **kwargs)
+        name = ' '.join(str(row.get('full_name') or '').split())
+        if name:
+            for field, value in zip(NAME_FIELDS, split_full_name(name)):
+                setattr(instance, field, value)
 
     def save_instance(self, instance, is_create, row, **kwargs):
         # Ensure imported users get a usable password hash
@@ -42,6 +59,21 @@ class PersonResource(resources.ModelResource):
         super().save_instance(instance, is_create, row, **kwargs)
 
 
+class AdminPersonChangeForm(FullNameMixin, UserChangeForm):
+    """تعديل الموظف من الأدمن: خانة «الاسم بالكامل» واحدة بدل الاسم الأول والتاني والتالت والرابع."""
+    class Meta(UserChangeForm.Meta):
+        model = Person
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._set_full_name_initial()
+
+    def save(self, commit=True):
+        self._apply_full_name(self.instance)
+        return super().save(commit)
+
+
 class BranchAccessInline(admin.TabularInline):
     model = BranchAccess
     extra = 1
@@ -50,13 +82,14 @@ class BranchAccessInline(admin.TabularInline):
 @admin.register(Person)
 class PersonAdmin(ImportExportMixin, UserAdmin):
     resource_class = PersonResource
+    form = AdminPersonChangeForm
     list_display = ['email', 'get_full_name', 'branch', 'is_active', 'is_staff', 'created_at']
     list_filter = ['is_staff', 'is_active', 'branch']
-    search_fields = ['email', 'first_name', 'forth_name', 'mobile']
+    search_fields = ['email', 'first_name', 'second_name', 'third_name', 'forth_name', 'mobile']
     
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
-        ('المعلومات الشخصية', {'fields': ('first_name', 'second_name', 'third_name', 'forth_name', 'mobile', 'phone', 'address', 'photo')}),
+        ('المعلومات الشخصية', {'fields': ('full_name', 'mobile', 'phone', 'address', 'photo')}),
         ('الإعدادات', {'fields': ('branch', 'options')}),
         ('الصلاحيات', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('تواريخ', {'fields': ('last_login_date', 'ip_address', 'last_login')}),
