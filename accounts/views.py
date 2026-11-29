@@ -77,6 +77,8 @@ class PersonListView(BranchPermissionMixin, ListView):
         if search:
             queryset = queryset.filter(
                 models.Q(first_name__icontains=search) |
+                models.Q(second_name__icontains=search) |
+                models.Q(third_name__icontains=search) |
                 models.Q(email__icontains=search) |
                 models.Q(forth_name__icontains=search) |
                 models.Q(slug__icontains=search)

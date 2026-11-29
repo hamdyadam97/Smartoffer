@@ -81,7 +81,7 @@ class PersonRoleOnCreateTests(TestCase):
 
     def test_role_is_given_on_main_branch_when_creating_employee(self):
         response = self.client.post(reverse('person-create-ajax'), {
-            'email': 'new@example.com', 'first_name': 'n', 'branch': self.branch.pk,
+            'email': 'new@example.com', 'full_name': 'n', 'branch': self.branch.pk,
             'role': self.employee_role.pk, 'is_active': 'on',
             'password1': 'Strong-pass-123', 'password2': 'Strong-pass-123',
         })
@@ -94,14 +94,15 @@ class PersonRoleOnCreateTests(TestCase):
         person = Person.objects.create_user(email='p@example.com', password='x', branch=self.branch)
         EmployeeRole.objects.create(person=person, role=self.employee_role, branch=self.branch)
         response = self.client.post(reverse('person-update-ajax', args=[person.pk]), {
-            'email': person.email, 'branch': self.branch.pk, 'role': self.manager_role.pk, 'is_active': 'on',
+            'email': person.email, 'full_name': 'موظف', 'branch': self.branch.pk, 'role': self.manager_role.pk,
+            'is_active': 'on',
         })
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(list(person.employee_roles.values_list('role__name', flat=True)), ['مدير تنفيذي'])
 
     def test_role_needs_main_branch(self):
         response = self.client.post(reverse('person-create-ajax'), {
-            'email': 'nobranch@example.com', 'first_name': 'n', 'role': self.employee_role.pk,
+            'email': 'nobranch@example.com', 'full_name': 'n', 'role': self.employee_role.pk,
             'password1': 'Strong-pass-123', 'password2': 'Strong-pass-123',
         })
         self.assertEqual(response.status_code, 400)

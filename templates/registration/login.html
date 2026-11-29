@@ -311,7 +311,7 @@
                 <form method="post" action="{% url 'login' %}">
                     {% csrf_token %}
 
-                    <label class="form-label-custom">البريد الإلكتروني أو اسم المستخدم</label>
+                    <label class="form-label-custom">البريد الإلكتروني</label>
                     <div class="input-group-custom">
                         <input type="email" name="username" placeholder="name@example.com" value="{{ email }}" required {% if not email %}autofocus{% endif %}>
                         <span class="input-icon-right"><i class="bi bi-envelope-fill"></i></span>

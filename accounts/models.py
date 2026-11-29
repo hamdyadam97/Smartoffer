@@ -90,7 +90,8 @@ class Person(AbstractBaseUser, PermissionsMixin):
         super().save(*args, **kwargs)
 
     def get_full_name(self):
-        return f"{self.first_name} {self.second_name} {self.third_name} {self.forth_name}".strip()
+        return ' '.join(p.strip() for p in (self.first_name, self.second_name, self.third_name, self.forth_name)
+                        if p and p.strip())
 
     def get_short_name(self):
         """الاسم الأول والرابع، ولو مش موجودين يرجع الإيميل."""

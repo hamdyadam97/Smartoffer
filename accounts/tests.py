@@ -375,8 +375,7 @@ class PersonCreationFormTest(TestCase):
     def test_valid_person_creation_form(self):
         data = {
             'email': 'new@test.com',
-            'first_name': 'أحمد',
-            'forth_name': 'خالد',
+            'full_name': 'أحمد خالد',
             'password1': 'testpass123',
             'password2': 'testpass123',
             'is_staff': False,
@@ -389,8 +388,7 @@ class PersonCreationFormTest(TestCase):
     def test_invalid_person_creation_form_password_mismatch(self):
         data = {
             'email': 'new@test.com',
-            'first_name': 'أحمد',
-            'forth_name': 'خالد',
+            'full_name': 'أحمد خالد',
             'password1': 'testpass123',
             'password2': 'different',
             'is_staff': False,
@@ -403,8 +401,7 @@ class PersonCreationFormTest(TestCase):
     def test_invalid_person_creation_form_missing_email(self):
         data = {
             'email': '',
-            'first_name': 'أحمد',
-            'forth_name': 'خالد',
+            'full_name': 'أحمد خالد',
             'password1': 'testpass123',
             'password2': 'testpass123',
         }
@@ -424,8 +421,7 @@ class PersonChangeFormTest(TestCase):
     def test_valid_person_change_form(self):
         data = {
             'email': 'change@test.com',
-            'first_name': 'Updated',
-            'forth_name': 'User',
+            'full_name': 'Updated User',
             'is_staff': True,
             'is_active': True,
             'is_superuser': False,
@@ -436,16 +432,15 @@ class PersonChangeFormTest(TestCase):
     def test_invalid_person_change_form_missing_first_name(self):
         data = {
             'email': 'change@test.com',
-            'first_name': '',
-            'forth_name': 'User',
+            'full_name': '   ',
             'is_staff': False,
             'is_active': True,
             'is_superuser': False,
         }
         form = PersonChangeForm(instance=self.user, data=data)
-        # first_name is not required at model level (blank=True), but is in REQUIRED_FIELDS
-        # Model allows blank, so form should be valid
-        self.assertTrue(form.is_valid())
+        # الاسم بالكامل إجباري
+        self.assertFalse(form.is_valid())
+        self.assertIn('full_name', form.errors)
 
 
 class BranchAccessFormTest(TestCase):
@@ -633,8 +628,7 @@ class PersonViewTest(AccountsBaseViewTest):
     def test_person_create_post(self):
         data = {
             'email': 'created@test.com',
-            'first_name': 'Created',
-            'forth_name': 'User',
+            'full_name': 'Created User',
             'password1': 'testpass123',
             'password2': 'testpass123',
             'is_staff': False,
@@ -652,8 +646,7 @@ class PersonViewTest(AccountsBaseViewTest):
     def test_person_update_post(self):
         data = {
             'email': 'other@test.com',
-            'first_name': 'Updated',
-            'forth_name': 'User',
+            'full_name': 'Updated User',
             'is_staff': False,
             'is_active': True,
             'is_superuser': False,
@@ -711,8 +704,7 @@ class PersonViewEdgeCaseTest(AccountsBaseViewTest):
     def test_person_create_post_invalid_password_mismatch(self):
         data = {
             'email': 'bad@test.com',
-            'first_name': 'Bad',
-            'forth_name': 'User',
+            'full_name': 'Bad User',
             'password1': 'testpass123',
             'password2': 'different',
             'is_staff': False,
@@ -727,8 +719,7 @@ class PersonViewEdgeCaseTest(AccountsBaseViewTest):
         self.client.logout()
         data = {
             'email': 'anon@test.com',
-            'first_name': 'Anon',
-            'forth_name': 'User',
+            'full_name': 'Anon User',
             'password1': 'testpass123',
             'password2': 'testpass123',
         }
@@ -751,8 +742,7 @@ class PersonViewEdgeCaseTest(AccountsBaseViewTest):
     def test_redirect_after_create(self):
         data = {
             'email': 'redirect@test.com',
-            'first_name': 'Redirect',
-            'forth_name': 'User',
+            'full_name': 'Redirect User',
             'password1': 'testpass123',
             'password2': 'testpass123',
             'is_staff': False,
@@ -765,8 +755,7 @@ class PersonViewEdgeCaseTest(AccountsBaseViewTest):
     def test_redirect_after_update(self):
         data = {
             'email': 'other@test.com',
-            'first_name': 'Updated',
-            'forth_name': 'User',
+            'full_name': 'Updated User',
             'is_staff': False,
             'is_active': True,
             'is_superuser': False,

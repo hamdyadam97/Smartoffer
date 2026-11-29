@@ -45,7 +45,7 @@ class SecurityTests(TestCase):
     def test_branch_manager_cannot_create_superuser(self):
         self.client.force_login(self.manager)
         response = self.client.post(reverse('person-create-ajax'), {
-            'email': 'evil@example.com', 'first_name': 'e', 'branch': self.mine.pk,
+            'email': 'evil@example.com', 'full_name': 'e', 'branch': self.mine.pk,
             'password1': 'Strong-pass-123', 'password2': 'Strong-pass-123',
             'is_superuser': 'on', 'is_active': 'on',
         })
@@ -74,7 +74,7 @@ class SecurityTests(TestCase):
     def test_admin_can_still_create_admin(self):
         self.client.force_login(self.admin)
         self.client.post(reverse('person-create-ajax'), {
-            'email': 'admin2@example.com', 'first_name': 'a', 'branch': self.mine.pk,
+            'email': 'admin2@example.com', 'full_name': 'a', 'branch': self.mine.pk,
             'password1': 'Strong-pass-123', 'password2': 'Strong-pass-123', 'is_superuser': 'on', 'is_active': 'on',
         })
         self.assertTrue(Person.objects.get(email='admin2@example.com').is_superuser)

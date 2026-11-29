@@ -3,6 +3,44 @@ from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from .models import Person, BranchAccess, Role, EmployeeRole, EmployeePerformance, Permission
 
 
+NAME_FIELDS = ('first_name', 'second_name', 'third_name', 'forth_name')
+
+
+def split_full_name(full_name):
+    """«أحمد محمد علي العريني» -> (أحمد، محمد، علي، العريني). الأول والأخير دايماً في الأول والرابع."""
+    parts = full_name.split()
+    if len(parts) <= 1:
+        return (parts[0] if parts else '', '', '', '')
+    if len(parts) == 2:
+        return parts[0], '', '', parts[1]
+    if len(parts) == 3:
+        return parts[0], parts[1], '', parts[2]
+    return parts[0], parts[1], ' '.join(parts[2:-1]), parts[-1]
+
+
+class FullNameMixin(forms.Form):
+    """الموظف ليه خانة اسم واحدة (الاسم بالكامل)، وبتتقسم لوحدها على خانات الاسم في قاعدة البيانات."""
+    field_order = ['full_name', 'email']
+    full_name = forms.CharField(
+        label='الاسم بالكامل', max_length=400,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
+
+    def _set_full_name_initial(self):
+        if self.instance.pk:
+            self.fields['full_name'].initial = self.instance.get_full_name()
+
+    def clean_full_name(self):
+        name = ' '.join(self.cleaned_data['full_name'].split())
+        if not name:
+            raise forms.ValidationError('اكتب اسم الموظف.')
+        return name
+
+    def _apply_full_name(self, person):
+        for field, value in zip(NAME_FIELDS, split_full_name(self.cleaned_data['full_name'])):
+            setattr(person, field, value)
+
+
 class PersonRoleMixin(forms.Form):
     """الدور بيتحدد مع الموظف نفسه: بيتطبق على فرعه الرئيسي، أو على كل الفروع (مدير النظام بس يقدر يختار كده).
     مفيش صفحة منفصلة لأدوار الموظفين."""
@@ -57,7 +95,7 @@ class PersonRoleMixin(forms.Form):
         return cleaned_data
 
 
-class PersonCreationForm(PersonRoleMixin, forms.ModelForm):
+class PersonCreationForm(FullNameMixin, PersonRoleMixin, forms.ModelForm):
     password1 = forms.CharField(
         label='كلمة المرور',
         widget=forms.PasswordInput(attrs={'class': 'form-control'})
@@ -86,16 +124,12 @@ class PersonCreationForm(PersonRoleMixin, forms.ModelForm):
     class Meta:
         model = Person
         fields = [
-            'email', 'first_name', 'second_name', 'third_name', 'forth_name',
+            'email',
             'mobile', 'phone', 'address', 'photo', 'branch',
             'is_active', 'is_superuser', 'options'
         ]
         widgets = {
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
-            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'second_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'third_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'forth_name': forms.TextInput(attrs={'class': 'form-control'}),
             'mobile': forms.TextInput(attrs={'class': 'form-control'}),
             'phone': forms.TextInput(attrs={'class': 'form-control'}),
             'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
@@ -114,6 +148,7 @@ class PersonCreationForm(PersonRoleMixin, forms.ModelForm):
 
     def save(self, commit=True):
         person = super().save(commit=False)
+        self._apply_full_name(person)
         person.set_password(self.cleaned_data['password1'])
         if commit:
             person.save()
@@ -121,7 +156,7 @@ class PersonCreationForm(PersonRoleMixin, forms.ModelForm):
         return person
 
 
-class PersonChangeForm(PersonRoleMixin, forms.ModelForm):
+class PersonChangeForm(FullNameMixin, PersonRoleMixin, forms.ModelForm):
     password1 = forms.CharField(
         label='كلمة المرور',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
@@ -149,20 +184,17 @@ class PersonChangeForm(PersonRoleMixin, forms.ModelForm):
             self.fields['branch'].queryset = Branch.objects.all().order_by('code', 'name')
         self._limit_role_fields(user)
         self._set_role_initial()
+        self._set_full_name_initial()
 
     class Meta:
         model = Person
         fields = [
-            'email', 'first_name', 'second_name', 'third_name', 'forth_name',
+            'email',
             'mobile', 'phone', 'address', 'photo', 'branch',
             'is_active', 'is_superuser', 'options'
         ]
         widgets = {
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
-            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'second_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'third_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'forth_name': forms.TextInput(attrs={'class': 'form-control'}),
             'mobile': forms.TextInput(attrs={'class': 'form-control'}),
             'phone': forms.TextInput(attrs={'class': 'form-control'}),
             'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
@@ -183,6 +215,7 @@ class PersonChangeForm(PersonRoleMixin, forms.ModelForm):
 
     def save(self, commit=True):
         person = super().save(commit=False)
+        self._apply_full_name(person)
         password1 = self.cleaned_data.get('password1')
         if password1:
             person.set_password(password1)

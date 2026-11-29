@@ -19,7 +19,7 @@ class RoleOnPersonFormTests(TestCase):
         self.web.force_login(self.admin)
 
     def create(self, **extra):
-        data = {'email': 'new@example.com', 'first_name': 'أحمد', 'branch': self.b1.pk,
+        data = {'email': 'new@example.com', 'full_name': 'أحمد', 'branch': self.b1.pk,
                 'role': self.employee_role.pk, 'password1': 'Pass12345!', 'password2': 'Pass12345!',
                 'is_active': 'on', **extra}
         return self.web.post(reverse('person-create-ajax'), data)
@@ -42,7 +42,7 @@ class RoleOnPersonFormTests(TestCase):
         self.create(role=self.manager_role.pk, all_branches='on')
         person = Person.objects.get(email='new@example.com')
         self.web.post(reverse('person-update-ajax', args=[person.pk]), {
-            'email': person.email, 'first_name': 'أحمد', 'branch': self.b2.pk,
+            'email': person.email, 'full_name': 'أحمد', 'branch': self.b2.pk,
             'role': self.employee_role.pk, 'is_active': 'on'})
         self.assertEqual(self.roles(person), {('موظف', 2)})
 
@@ -64,7 +64,7 @@ class RoleOnPersonFormTests(TestCase):
         other_admin = Person.objects.create_user(email='boss@example.com', password='x', is_superuser=True,
                                                  is_staff=True, branch=self.b1)
         response = self.web.post(reverse('person-update-ajax', args=[other_admin.pk]), {
-            'email': other_admin.email, 'first_name': 'مدير', 'branch': self.b1.pk, 'is_active': 'on'})
+            'email': other_admin.email, 'full_name': 'مدير', 'branch': self.b1.pk, 'is_active': 'on'})
         self.assertTrue(response.json()['success'])
         other_admin.refresh_from_db()
         self.assertTrue(other_admin.is_superuser)

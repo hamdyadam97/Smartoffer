@@ -22,10 +22,7 @@
             <div class="card-body">
                 <table class="table table-borderless mb-0">
                     <tr><td class="fw-bold">البريد الإلكتروني</td><td>{{ person.email }}</td></tr>
-                    <tr><td class="fw-bold">الاسم الأول</td><td>{{ person.first_name|default:"-" }}</td></tr>
-                    <tr><td class="fw-bold">الاسم الثاني</td><td>{{ person.second_name|default:"-" }}</td></tr>
-                    <tr><td class="fw-bold">الاسم الثالث</td><td>{{ person.third_name|default:"-" }}</td></tr>
-                    <tr><td class="fw-bold">الاسم الرابع</td><td>{{ person.forth_name|default:"-" }}</td></tr>
+                    <tr><td class="fw-bold">الاسم</td><td>{{ person.get_full_name|default:"-" }}</td></tr>
                     <tr><td class="fw-bold">الرابط</td><td><code>{{ person.slug }}</code></td></tr>
                 </table>
             </div>
