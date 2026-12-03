@@ -143,6 +143,30 @@ def branch_template(branch):
     return PermitTemplate.objects.filter(branch=branch).first()
 
 
+# شكل القالب: بيتنسخ دايماً لما تنسخ قالب لفرع تاني
+TEMPLATE_DESIGN_FIELDS = ('header_content', 'body_content', 'footer_content', 'custom_css', 'font_family',
+                          'page_size', 'orientation', 'background_image')
+# بيانات المعهد نفسه: بتتنسخ بس لو اخترت كده
+TEMPLATE_IDENTITY_FIELDS = ('institute_name', 'city', 'region', 'stamp_image', 'registration_officer')
+
+
+def copy_template(source, branches, fields=TEMPLATE_DESIGN_FIELDS):
+    """بينسخ الخانات دي من source لقالب كل فرع (بيعمله لو مش موجود). بيرجّع (اتعمل، اتغير)."""
+    from .models import PermitTemplate
+    created = replaced = 0
+    for branch in branches:
+        target = PermitTemplate.objects.filter(branch=branch).first()
+        if target is None:
+            target, created = PermitTemplate(branch=branch), created + 1
+        else:
+            replaced += 1
+        for field in fields:
+            # الصور: نفس الملف بيتستخدم في الفرعين (مش بيتعمل نسخة منه)
+            setattr(target, field, getattr(source, field))
+        target.save()
+    return created, replaced
+
+
 def render_html(permit):
     context = build_context(permit)
     template = branch_template(permit.branch)

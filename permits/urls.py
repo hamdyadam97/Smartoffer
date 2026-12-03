@@ -16,6 +16,7 @@ urlpatterns = [
     path('permits/templates/', views.PermitTemplateListView.as_view(), name='permittemplate-list'),
     path('permits/templates/create/', views.PermitTemplateCreateView.as_view(), name='permittemplate-create'),
     path('permits/templates/<int:pk>/update/', views.PermitTemplateUpdateView.as_view(), name='permittemplate-update'),
+    path('permits/templates/<int:pk>/copy/', views.permit_template_copy, name='permittemplate-copy'),
     path('permits/templates/<int:pk>/preview/', views.permit_template_preview, name='permittemplate-preview'),
     path('permits/<int:pk>/', views.PermitDetailView.as_view(), name='permit-detail'),
     path('permits/<int:pk>/pdf/', views.permit_pdf, name='permit-pdf'),

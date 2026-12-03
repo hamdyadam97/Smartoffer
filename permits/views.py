@@ -7,7 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -269,6 +269,28 @@ class PermitTemplateUpdateView(LoginRequiredMixin, ExecutiveOnlyMixin, UpdateVie
     def form_valid(self, form):
         messages.success(self.request, 'تم تحديث القالب.')
         return super().form_valid(form)
+
+
+@login_required
+def permit_template_copy(request, pk):
+    """نسخ تصميم قالب لفروع تانية. بيانات المعهد نفسه (الاسم، المدينة، الختم...) بتفضل زي ما هي في كل فرع
+    إلا لو اخترت تنسخها كمان."""
+    if not request.user.is_executive():
+        raise PermissionDenied('غير مسموح لك دخول هنا')
+    source = get_object_or_404(PermitTemplate.objects.select_related('branch'), pk=pk)
+    branches = Branch.objects.exclude(pk=source.branch_id).select_related('permit_template').order_by('code', 'name')
+    if request.method == 'POST':
+        selected = branches.filter(pk__in=request.POST.getlist('branches'))
+        if not selected:
+            messages.error(request, 'اختار فرع واحد على الأقل.')
+        else:
+            fields = services.TEMPLATE_DESIGN_FIELDS
+            if request.POST.get('copy_identity'):
+                fields += services.TEMPLATE_IDENTITY_FIELDS
+            created, replaced = services.copy_template(source, selected, fields)
+            messages.success(request, f'اتنسخ القالب: {created} فرع جديد' + (f'، و{replaced} فرع اتغير قالبه' if replaced else '') + '.')
+            return redirect('permittemplate-list')
+    return render(request, 'permits/template_copy.html', {'source': source, 'branches': branches})
 
 
 def _sample_permit(branch):

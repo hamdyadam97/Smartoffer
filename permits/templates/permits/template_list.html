@@ -21,6 +21,7 @@
             <td class="text-start">
                 <a href="{% url 'permittemplate-preview' t.pk %}" target="_blank" class="btn btn-sm btn-success"><i class="bi bi-eye"></i> معاينة</a>
                 <a href="{% url 'permittemplate-update' t.pk %}" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>
+                <a href="{% url 'permittemplate-copy' t.pk %}" class="btn btn-sm btn-outline-primary" title="انسخ القالب ده لفروع تانية"><i class="bi bi-copy"></i> نسخ لفروع تانية</a>
             </td>
         </tr>
         {% endfor %}
