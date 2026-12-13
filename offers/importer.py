@@ -79,7 +79,7 @@ def _parse_date(value):
             return datetime.strptime(text, fmt).date()
         except ValueError:
             continue
-    raise ValueError(f'تاريخ مش مفهوم: «{text}» (اكتبه كده 2025-03-15)')
+    raise ValueError(f'تاريخ غير مفهوم: «{text}» (اكتبه كذا 2025-03-15)')
 
 
 def _parse_price(value):
@@ -88,7 +88,7 @@ def _parse_price(value):
     try:
         return Decimal(str(value).replace(',', '').strip())
     except InvalidOperation:
-        raise ValueError(f'السعر لازم يبقى رقم: «{value}»')
+        raise ValueError(f'السعر لازم يكون رقم: «{value}»')
 
 
 def _find_branch(value, branches, default_branch):
@@ -135,14 +135,14 @@ def read_rows(uploaded_file):
     try:
         wb = load_workbook(uploaded_file, read_only=True, data_only=True)
     except Exception:
-        raise ValueError('الملف مش ملف إكسل صالح (.xlsx).')
+        raise ValueError('الملف مو ملف إكسل صالح (.xlsx).')
     ws = wb.worksheets[0]
     rows = ws.iter_rows(values_only=True)
     header = next(rows, None) or []
     by_title = {re.sub(r'[\s*]', '', title): key for title, key in COLUMNS}
     keys = [by_title.get(re.sub(r'[\s*]', '', str(h or ''))) for h in header]
     if 'name' not in keys or 'phone' not in keys:
-        raise ValueError('أول صف في الملف لازم يبقى عناوين الأعمدة زي القالب (على الأقل «الاسم» و«الجوال»).')
+        raise ValueError('أول صف في الملف لازم يكون عناوين الأعمدة مثل القالب (على الأقل «الاسم» و«الجوال»).')
     result = []
     for number, values in enumerate(rows, start=2):
         if not any(v not in (None, '') for v in values):
@@ -160,7 +160,7 @@ def import_offers(uploaded_file, user, default_branch, allowed_branches, registe
         result.errors.append(str(exc))
         return result
     if not rows:
-        result.errors.append('الملف فاضي: مفيش صفوف تحت العناوين.')
+        result.errors.append('الملف فاضي: ما فيه صفوف تحت العناوين.')
         return result
 
     prepared = []
@@ -174,15 +174,15 @@ def import_offers(uploaded_file, user, default_branch, allowed_branches, registe
                 raise ValueError('الجوال فاضي')
             branch = _find_branch(row.get('branch'), allowed_branches, default_branch)
             if branch is None:
-                raise ValueError(f'الفرع «{row.get("branch")}» مش موجود أو مش مسموح لك' if row.get('branch') else 'اختار فرع افتراضي أو اكتب الفرع في الصف')
+                raise ValueError(f'الفرع «{row.get("branch")}» غير موجود أو غير مسموح لك' if row.get('branch') else 'اختر فرع افتراضي أو اكتب الفرع في الصف')
             status_text = str(row.get('status') or '').strip()
             status = STATUS_VALUES.get(status_text or 'مرسلة')
             if status is None:
-                raise ValueError(f'الحالة «{status_text}» مش معروفة (مسودة / مجدولة / مرسلة / منتهية)')
+                raise ValueError(f'الحالة «{status_text}» غير معروفة (مسودة / مجدولة / مرسلة / منتهية)')
             channel_text = str(row.get('channel') or '').strip()
             channel = CHANNEL_VALUES.get(channel_text or 'whatsapp')
             if channel is None:
-                raise ValueError(f'القناة «{channel_text}» مش معروفة (واتساب / البريد الإلكتروني)')
+                raise ValueError(f'القناة «{channel_text}» غير معروفة (واتساب / البريد الإلكتروني)')
             prepared.append({
                 'name': name, 'phone': phone, 'email': str(row.get('email') or '').strip(),
                 'branch': branch, 'course_text': str(row.get('course') or '').strip(),

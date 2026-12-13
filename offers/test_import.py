@@ -75,7 +75,7 @@ class OfferImportTests(TestCase):
 
     def test_register_option_creates_students(self):
         response = self.post(excel(row(), row(name='سارة', phone='0559998887')), register=True)
-        self.assertContains(response, 'اتسجل 2 طالب جديد')
+        self.assertContains(response, 'تم تسجيل 2 طالب جديد')
         student = Student.objects.get(contact__mobile='0501234567')
         self.assertEqual((student.contact.first_name, student.contact.forth_name, student.branch),
                          ('محمد', 'علي', self.branch))
@@ -95,7 +95,7 @@ class OfferImportTests(TestCase):
 
     def test_any_bad_row_imports_nothing(self):
         response = self.post(excel(row(), row(name='', phone='055'), row(branch='فرع مش موجود'), row(date='بكرة')))
-        self.assertContains(response, 'ما اتسجلش أي عرض')
+        self.assertContains(response, 'ما تم تسجيل أي عرض')
         self.assertContains(response, 'صف 3: الاسم فاضي')
         self.assertContains(response, 'صف 4')
         self.assertContains(response, 'صف 5')
@@ -103,7 +103,7 @@ class OfferImportTests(TestCase):
 
     def test_wrong_file(self):
         response = self.post(SimpleUploadedFile('x.xlsx', b'not excel'))
-        self.assertContains(response, 'مش ملف إكسل')
+        self.assertContains(response, 'مو ملف إكسل')
         response = self.post(excel(row(), headers=['a', 'b']))
         self.assertContains(response, 'عناوين الأعمدة')
 
@@ -120,7 +120,7 @@ class OfferImportTests(TestCase):
         EmployeeRole.objects.create(person=employee, role=role, branch=self.branch)
         self.client.force_login(employee)
         response = self.post(excel(row(branch='حفر الباطن')))
-        self.assertContains(response, 'مش موجود أو مش مسموح لك')
+        self.assertContains(response, 'غير موجود أو غير مسموح لك')
         self.assertEqual(StudentOffer.objects.count(), 0)
 
     def test_pdf_works_for_offer_linked_to_student(self):

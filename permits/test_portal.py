@@ -59,7 +59,7 @@ class PortalTests(TestCase):
     def test_other_branch_active_permit_blocks(self):
         self.web.post(reverse('portal'), self.data())
         response = self.web.post(reverse('portal'), self.data(branch=self.hafr.pk, course=self.hafr_course.pk))
-        self.assertContains(response, 'برجاء التواصل')
+        self.assertContains(response, 'نرجو التواصل')
         self.assertEqual(Permit.objects.count(), 1)
 
     def test_existing_student_needs_matching_phone(self):
@@ -104,10 +104,10 @@ class PortalTests(TestCase):
         token = permit_token(Permit.objects.get())
         with mock.patch('permits.portal.services.send_email') as send:
             response = self.web.post(reverse('portal-email', args=[token]), {'email': 'a@example.com'})
-            self.assertContains(response, 'اتبعت المشهد على a@example.com')
+            self.assertContains(response, 'تم إرسال المشهد على a@example.com')
             for _ in range(3):
                 response = self.web.post(reverse('portal-email', args=[token]), {'email': 'a@example.com'})
-            self.assertContains(response, 'اتبعت أكتر من مرة')
+            self.assertContains(response, 'تم الإرسال أكثر من مرة')
             self.assertEqual(send.call_count, 3)
 
     def test_staff_sees_referral_link(self):

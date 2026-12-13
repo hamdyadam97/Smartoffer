@@ -217,11 +217,11 @@ def live_report(request):
 
     table = live.build(report_type, branches, start, end)
     branch_label = branches.first().name if branch_id.isdigit() and branches.exists() else 'كل الفروع'
-    period_label = (f'من {start:%Y-%m-%d}' if start else 'من البداية') + (f' إلى {end:%Y-%m-%d}' if end else ' لحد النهارده')
+    period_label = (f'من {start:%Y-%m-%d}' if start else 'من البداية') + (f' إلى {end:%Y-%m-%d}' if end else ' إلى اليوم')
 
     if request.GET.get('export') == 'xlsx':
         wb = live.to_excel(table, [f'الفرع: {branch_label}', f'الفترة: {period_label}',
-                                   f'اتطلع: {timezone.localtime():%Y-%m-%d %H:%M} - {user.get_full_name() or user.email}'])
+                                   f'تاريخ الاستخراج: {timezone.localtime():%Y-%m-%d %H:%M} - {user.get_full_name() or user.email}'])
         response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         name = f'{report_type}-{start or "all"}-{end or timezone.localdate()}.xlsx'
         response['Content-Disposition'] = f'attachment; filename="report-{name}"'

@@ -38,11 +38,11 @@ def login_view(request):
             return redirect('dashboard')
         account = Person.objects.filter(email__iexact=email).first()
         if account is None:
-            error = 'الإيميل ده مش مسجل عندنا. اتأكد منه.'
+            error = 'هذا الإيميل غير مسجل عندنا. تأكد منه.'
         elif not account.is_active:
-            error = 'الحساب ده موقوف. كلّم الإدارة عشان تفعّله.'
+            error = 'هذا الحساب موقوف. تواصل مع الإدارة لتفعيله.'
         else:
-            error = 'كلمة المرور غلط. جرب تاني، أو استخدم «نسيت كلمة المرور».'
+            error = 'كلمة المرور غلط. حاول مرة ثانية، أو استخدم «نسيت كلمة المرور».'
     return render(request, 'registration/login.html', {'email': email, 'login_error': error})
 
 

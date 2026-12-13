@@ -30,7 +30,7 @@ class AccountForm(forms.ModelForm):
         course = cleaned_data.get('course')
         student = cleaned_data.get('student')
         if course and student and course.branch_id not in (None, student.branch_id):
-            self.add_error('course', 'التخصص ده تبع فرع غير فرع الطالب.')
+            self.add_error('course', 'هذا التخصص تابع لفرع غير فرع الطالب.')
         return cleaned_data
 
     class Meta:

@@ -18,9 +18,9 @@
 {% if referral_link %}
 <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2">
     <i class="bi bi-link-45deg fs-4 text-primary"></i>
-    <span>لينكك للبوابة العامة (الطالب يطلّع مشهده بنفسه، والمشهد بيتسجل باسمك):</span>
+    <span>رابطك للبوابة العامة (الطالب يطلّع مشهده بنفسه، والمشهد ينسجل باسمك):</span>
     <code dir="ltr" id="refLink">{{ referral_link }}</code>
-    <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('refLink').textContent);this.textContent='اتنسخ';"><i class="bi bi-clipboard"></i> نسخ</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('refLink').textContent);this.textContent='تم النسخ';"><i class="bi bi-clipboard"></i> نسخ</button>
     <a href="{{ portal_link }}" target="_blank" class="btn btn-sm btn-link">فتح البوابة</a>
 </div>
 {% endif %}
@@ -90,7 +90,7 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="9" class="text-center text-muted">مفيش مشاهد</td></tr>
+            <tr><td colspan="9" class="text-center text-muted">ما فيه مشاهد</td></tr>
             {% endfor %}
         </tbody>
     </table>

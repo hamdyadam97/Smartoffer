@@ -23,10 +23,10 @@ REPORT_TYPES = [
 ]
 
 PERIODS = [
-    ('this_month', 'الشهر ده'),
-    ('last_month', 'الشهر اللي فات'),
+    ('this_month', 'هذا الشهر'),
+    ('last_month', 'الشهر الماضي'),
     ('last_30', 'آخر 30 يوم'),
-    ('this_year', 'السنة دي'),
+    ('this_year', 'هذي السنة'),
     ('all', 'كل الفترات'),
     ('custom', 'فترة محددة'),
 ]
@@ -134,7 +134,7 @@ def employees_report(branches, start, end):
     people = Person.objects.filter(Q(pk__in=people_ids) | Q(branch__in=branches, is_active=True)).select_related('branch')
 
     table = Table('تقرير الموظفين', ['الموظف', 'الفرع', 'العروض', 'المستلمين', 'اشتركوا', 'نسبة الاشتراك',
-                                     'مشاهد أصدرها', 'مشاهد من لينكه'])
+                                     'مشاهد أصدرها', 'مشاهد من رابطه'])
     for p in people:
         row = [p.get_full_name() or p.email, p.branch.name if p.branch else '-', offer_n.get(p.pk, 0),
                rec_n.get(p.pk, 0), sub_n.get(p.pk, 0), _pct(sub_n.get(p.pk, 0), rec_n.get(p.pk, 0)),
@@ -172,7 +172,7 @@ def permits_report(branches, start, end):
     permits = (Permit.objects.filter(branch__in=branches).filter(_dates('issue_date', start, end, False))
                .select_related('student__contact', 'branch', 'issued_by', 'referral_employee').order_by('-issue_date', '-pk'))
     table = Table('تقرير المشاهد', ['رقم المشهد', 'تاريخ الإصدار', 'صالح حتى', 'الطالب', 'رقم الهوية', 'الجوال',
-                                    'البرنامج', 'الفرع', 'الحالة', 'أصدره', 'عن طريق لينك'])
+                                    'البرنامج', 'الفرع', 'الحالة', 'أصدره', 'عن طريق رابط'])
     for p in permits:
         c = p.student.contact
         issuer = p.issued_by.get_full_name() if p.issued_by else ('البوابة العامة' if p.issued_from_public else '-')

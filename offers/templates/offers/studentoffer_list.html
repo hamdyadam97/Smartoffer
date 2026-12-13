@@ -86,7 +86,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small text-muted mb-2">كل صف في الملف = عرض + الشخص اللي اتبعتله. لو الجوال بتاع طالب مسجل، العرض بيتربط بيه.</p>
+                    <p class="small text-muted mb-2">كل صف في الملف = عرض + الشخص اللي انرسل له. إذا كان الجوال لطالب مسجل، العرض ينربط فيه.</p>
                     <a href="{% url 'studentoffer-import-template' %}" class="btn btn-sm btn-outline-success mb-3"><i class="bi bi-download"></i> تنزيل القالب</a>
                     <div class="mb-3">
                         <label class="form-label">ملف الإكسل (.xlsx) <span class="text-danger">*</span></label>
@@ -105,7 +105,7 @@
                     <div class="form-check">
                         <input type="checkbox" name="register_students" id="registerStudents" class="form-check-input">
                         <label for="registerStudents" class="form-check-label">سجّل غير المسجلين كطلاب جداد</label>
-                        <div class="form-text">لو مش متعلّم: العرض بيتسجل بالاسم والجوال بس من غير ما يتعمل طالب.</div>
+                        <div class="form-text">إذا ما حددته: العرض ينحفظ بالاسم والجوال بس بدون إنشاء طالب.</div>
                     </div>
                 </div>
                 <div class="modal-footer">

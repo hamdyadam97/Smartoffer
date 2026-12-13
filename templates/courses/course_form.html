@@ -20,7 +20,7 @@
                 <div class="{% if field.name == 'name' %}col-md-8{% elif field.name == 'program_type' %}col-md-4{% else %}col-md-6{% endif %} mb-3">
                     <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
                     {{ field }}
-                    {% if field.name == 'branch' %}<div class="form-text">لو سبته «كل الفروع» التخصص هيظهر لكل الفروع.</div>{% endif %}
+                    {% if field.name == 'branch' %}<div class="form-text">إذا تركته «كل الفروع» راح يظهر التخصص لكل الفروع.</div>{% endif %}
                     {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
                 </div>
                 {% endfor %}

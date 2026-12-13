@@ -21,7 +21,7 @@ class StudentOfferForm(forms.ModelForm):
         branch = cleaned_data.get('branch')
         course = cleaned_data.get('course')
         if course and branch and course.branch_id not in (None, branch.pk):
-            self.add_error('course', 'التخصص ده مش تبع الفرع المختار.')
+            self.add_error('course', 'هذا التخصص مو تابع للفرع المختار.')
         return cleaned_data
 
     class Meta:
@@ -124,7 +124,7 @@ class QuickOfferForm(forms.Form):
         branch = cleaned_data.get('branch')
         course = cleaned_data.get('course')
         if course and branch and course.branch_id not in (None, branch.pk):
-            self.add_error('course', 'التخصص ده مش تبع الفرع المختار.')
+            self.add_error('course', 'هذا التخصص مو تابع للفرع المختار.')
         return cleaned_data
 
 

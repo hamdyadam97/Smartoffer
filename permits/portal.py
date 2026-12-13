@@ -62,8 +62,8 @@ def permit_from_token(token):
 
 
 class PortalForm(forms.Form):
-    branch = forms.ModelChoiceField(queryset=Branch.objects.none(), label='المعهد / الفرع', empty_label='اختار الفرع')
-    course = forms.ModelChoiceField(queryset=Course.objects.none(), label='الدبلوم / الدورة', empty_label='اختار البرنامج')
+    branch = forms.ModelChoiceField(queryset=Branch.objects.none(), label='المعهد / الفرع', empty_label='اختر الفرع')
+    course = forms.ModelChoiceField(queryset=Course.objects.none(), label='الدبلوم / الدورة', empty_label='اختر البرنامج')
     study_mode = forms.ChoiceField(choices=[('', 'بدون تحديد')] + Permit.STUDY_MODE_CHOICES, required=False,
                                    label='طريقة الدراسة', widget=forms.Select(attrs={'class': 'form-select'}))
     national_id = forms.CharField(max_length=10, label='رقم الهوية / الإقامة')
@@ -81,13 +81,13 @@ class PortalForm(forms.Form):
     def clean_national_id(self):
         value = digits(self.cleaned_data['national_id'])
         if not re.fullmatch(r'[12]\d{9}', value):
-            raise forms.ValidationError('رقم الهوية لازم يبقى 10 أرقام ويبدأ بـ 1 أو 2.')
+            raise forms.ValidationError('رقم الهوية لازم يكون 10 أرقام ويبدأ بـ 1 أو 2.')
         return value
 
     def clean_phone(self):
         value = digits(self.cleaned_data['phone'])
         if len(value) < 9:
-            raise forms.ValidationError('رقم الجوال مش صحيح.')
+            raise forms.ValidationError('رقم الجوال غير صحيح.')
         return value
 
     def clean_full_name(self):
@@ -108,7 +108,7 @@ def _student_for(data, branch):
         phone = data['phone'][-9:]
         mobiles = [digits(s.contact.mobile)[-9:] for s in students if s.contact.mobile]
         if mobiles and phone not in mobiles:
-            raise PortalError('رقم الهوية ده مسجل عندنا برقم جوال مختلف. تواصل مع المعهد لتحديث بياناتك.')
+            raise PortalError('رقم الهوية هذا مسجل عندنا برقم جوال مختلف. تواصل مع المعهد لتحديث بياناتك.')
         student = next((s for s in students if s.branch_id == branch.pk), students[0])
         if not mobiles:  # مسجل من غير جوال: نسجّل الجوال اللي كتبه
             student.contact.mobile = data['phone']
@@ -133,7 +133,7 @@ def issue_public_permit(data, referral=None):
             return existing, False
         error = services.issue_error(student, branch)
         if error:
-            raise PortalError(error.replace('لازم تتواصل', 'برجاء التواصل'))
+            raise PortalError(error.replace('لازم تتواصل', 'نرجو التواصل'))
         permit = Permit.objects.create(
             student=student, branch=branch, course=course, study_mode=data.get('study_mode') or '',
             issued_from_public=True, referral_employee=referral.person if referral else None,
@@ -175,7 +175,7 @@ def landing(request, ref_code=None):
         form = PortalForm(request.POST, initial=initial)
         if form.is_valid():
             if _too_many(request):
-                form.add_error(None, 'طلبات كتير من نفس الجهاز. حاول تاني بعد شوية.')
+                form.add_error(None, 'طلبات كثيرة من نفس الجهاز. حاول مرة ثانية بعد شوي.')
             else:
                 try:
                     permit, created = issue_public_permit(form.cleaned_data, referral)
@@ -217,11 +217,11 @@ def send_email(request, token):
         forms.EmailField().clean(email)
     except forms.ValidationError:
         return render(request, 'permits/portal/result.html',
-                      {'permit': permit, 'token': token, 'email_error': 'الإيميل مش صحيح.'})
+                      {'permit': permit, 'token': token, 'email_error': 'الإيميل غير صحيح.'})
     key = f'permit-portal-email:{permit.pk}'
     if cache.get(key, 0) >= 3:
         return render(request, 'permits/portal/result.html',
-                      {'permit': permit, 'token': token, 'email_error': 'اتبعت أكتر من مرة. حاول بكرة.'})
+                      {'permit': permit, 'token': token, 'email_error': 'تم الإرسال أكثر من مرة. حاول بكرة.'})
     cache.set(key, cache.get(key, 0) + 1, 60 * 60 * 24)
     try:
         services.send_email(permit, email, site_url=request.build_absolute_uri('/').rstrip('/'))
@@ -231,5 +231,5 @@ def send_email(request, token):
         sent = False
     return render(request, 'permits/portal/result.html', {
         'permit': permit, 'token': token, 'email_sent': email if sent else '',
-        'email_error': '' if sent else 'حصلت مشكلة في الإرسال. حمّل المشهد من الزرار بدل كده.',
+        'email_error': '' if sent else 'صار خطأ في الإرسال. تقدر تحمّل المشهد من زر التحميل.',
     })

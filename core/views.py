@@ -441,7 +441,7 @@ def branch_create_ajax(request):
         except IntegrityError:
             return JsonResponse({
                 'success': False,
-                'errors': {'code': ['هذا الكود مستخدم بالفعل. جرب كود تاني.']}
+                'errors': {'code': ['هذا الكود مستخدم بالفعل. جرب كود ثاني.']}
             }, status=400)
     return JsonResponse({
         'success': False,

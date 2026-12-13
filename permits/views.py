@@ -168,7 +168,7 @@ def permit_pdf(request, pk):
 def _send_to_student_whatsapp(request, permit):
     phone = permit.student.contact.mobile
     if not phone:
-        messages.warning(request, 'الطالب مالوش رقم جوال مسجل، فالمشهد ما اتبعتش واتساب.')
+        messages.warning(request, 'الطالب ما عنده رقم جوال مسجل، فما تم إرسال المشهد واتساب.')
         return
     try:
         result = services.send_whatsapp(permit, phone)
@@ -176,7 +176,7 @@ def _send_to_student_whatsapp(request, permit):
         logger.exception('Permit WhatsApp failed')
         result = {'success': False, 'error': str(exc)}
     if result.get('success'):
-        messages.success(request, f'اتبعت المشهد واتساب للطالب على {phone}.')
+        messages.success(request, f'تم إرسال المشهد واتساب للطالب على {phone}.')
     else:
         messages.error(request, f'فشل إرسال الواتساب: {result.get("error", "خطأ غير معروف")}')
 
@@ -191,29 +191,29 @@ def permit_send(request, pk):
     elif channel == 'me':
         phone = request.user.mobile or request.user.phone
         if not phone:
-            messages.error(request, 'مفيش رقم جوال في حسابك. ضيفه من الملف الشخصي الأول.')
+            messages.error(request, 'ما فيه رقم جوال في حسابك. أضفه من الملف الشخصي أولاً.')
         else:
             try:
                 result = services.send_whatsapp(permit, phone, title='📄 نسخة من مشهد')
             except Exception as exc:
                 result = {'success': False, 'error': str(exc)}
             if result.get('success'):
-                messages.success(request, 'اتبعتلك نسخة من المشهد على واتسابك.')
+                messages.success(request, 'تم إرسال نسخة من المشهد على واتسابك.')
             else:
                 messages.error(request, f'فشل إرسال الواتساب: {result.get("error", "خطأ غير معروف")}')
     elif channel == 'email':
         email = request.POST.get('email', '').strip()
         if not email:
-            messages.error(request, 'اكتب الإيميل اللي هيتبعت عليه المشهد.')
+            messages.error(request, 'اكتب الإيميل اللي تبي ترسل عليه المشهد.')
         else:
             try:
                 services.send_email(permit, email, site_url=request.build_absolute_uri('/').rstrip('/'))
-                messages.success(request, f'اتبعت المشهد على {email}.')
+                messages.success(request, f'تم إرسال المشهد على {email}.')
             except Exception as exc:
                 logger.exception('Permit email failed')
                 messages.error(request, f'فشل إرسال الإيميل: {exc}')
     else:
-        messages.error(request, 'طريقة إرسال مش معروفة.')
+        messages.error(request, 'طريقة الإرسال غير معروفة.')
     return redirect('permit-detail', pk=pk)
 
 
@@ -226,7 +226,7 @@ def permit_cancel(request, pk):
     if note:
         permit.notes = (permit.notes + '\n' if permit.notes else '') + f'سبب الإلغاء: {note}'
     permit.save(update_fields=['status', 'notes', 'updated_at'])
-    messages.success(request, f'تم إلغاء المشهد {permit.number}. الطالب يقدر ياخد مشهد من فرع تاني دلوقتي.')
+    messages.success(request, f'تم إلغاء المشهد {permit.number}. الحين يقدر الطالب ياخذ مشهد من فرع ثاني.')
     return redirect('permit-detail', pk=pk)
 
 
@@ -282,13 +282,13 @@ def permit_template_copy(request, pk):
     if request.method == 'POST':
         selected = branches.filter(pk__in=request.POST.getlist('branches'))
         if not selected:
-            messages.error(request, 'اختار فرع واحد على الأقل.')
+            messages.error(request, 'اختر فرع واحد على الأقل.')
         else:
             fields = services.TEMPLATE_DESIGN_FIELDS
             if request.POST.get('copy_identity'):
                 fields += services.TEMPLATE_IDENTITY_FIELDS
             created, replaced = services.copy_template(source, selected, fields)
-            messages.success(request, f'اتنسخ القالب: {created} فرع جديد' + (f'، و{replaced} فرع اتغير قالبه' if replaced else '') + '.')
+            messages.success(request, f'تم نسخ القالب: {created} فرع جديد' + (f'، و{replaced} فرع تم تغيير قالبه' if replaced else '') + '.')
             return redirect('permittemplate-list')
     return render(request, 'permits/template_copy.html', {'source': source, 'branches': branches})
 
@@ -313,7 +313,7 @@ def permit_template_preview(request, pk):
     try:
         pdf = services.build_pdf(permit, strict=True)
     except Exception as exc:
-        messages.error(request, f'القالب فيه غلط، والمشاهد بتطلع بالقالب الافتراضي لحد ما يتصلح: '
+        messages.error(request, f'القالب فيه خطأ، والمشاهد تطلع بالقالب الافتراضي لين يتصلح: '
                                 f'{type(exc).__name__}: {exc}')
         return redirect('permittemplate-update', pk=pk)
     return HttpResponse(pdf, content_type='application/pdf')

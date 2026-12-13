@@ -28,7 +28,7 @@ class TemplateCopyTests(TestCase):
         self.client.force_login(self.admin)
         response = self.client.get(self.url)
         self.assertContains(response, 'الأهلي سكاكا')
-        self.assertContains(response, 'عنده قالب وهيتغير')
+        self.assertContains(response, 'عنده قالب وراح يتغير')
         self.assertNotContains(response, f'value="{self.a.pk}"')  # الفرع نفسه مش في القايمة
 
         response = self.client.post(self.url, {'branches': [self.b.pk, self.c.pk]}, follow=True)
@@ -53,7 +53,7 @@ class TemplateCopyTests(TestCase):
 
     def test_no_branch_selected(self):
         self.client.force_login(self.admin)
-        self.assertContains(self.client.post(self.url, {}), 'اختار فرع واحد على الأقل')
+        self.assertContains(self.client.post(self.url, {}), 'اختر فرع واحد على الأقل')
         self.assertFalse(PermitTemplate.objects.filter(branch=self.b).exists())
 
     def test_executive_only(self):

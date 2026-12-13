@@ -818,7 +818,7 @@ def offer_import(request):
     from .importer import import_offers
     uploaded = request.FILES.get('file')
     if not uploaded:
-        messages.error(request, 'اختار ملف الإكسل الأول.')
+        messages.error(request, 'اختر ملف الإكسل أولاً.')
         return redirect('studentoffer-list')
 
     allowed = list(Branch.objects.all()) if request.user.is_executive() else request.user.get_branches_for_perm('add_studentoffer')
@@ -829,20 +829,20 @@ def offer_import(request):
     )
     if result.errors:
         shown = result.errors[:15]
-        more = f' (و{len(result.errors) - 15} غلط تاني)' if len(result.errors) > 15 else ''
-        messages.error(request, 'ما اتسجلش أي عرض. صلّح الأغلاط دي في الملف وارفعه تاني: ' + ' | '.join(shown) + more)
+        more = f' (و{len(result.errors) - 15} خطأ ثاني)' if len(result.errors) > 15 else ''
+        messages.error(request, 'ما تم تسجيل أي عرض. صحّح هذي الأخطاء في الملف وارفعه مرة ثانية: ' + ' | '.join(shown) + more)
         return redirect('studentoffer-list')
 
     summary = f'تم استيراد {result.offers} عرض.'
     if result.linked_students:
         summary += f' {result.linked_students} منهم اتربطوا بطلاب مسجلين.'
     if result.new_students:
-        summary += f' اتسجل {result.new_students} طالب جديد.'
+        summary += f' تم تسجيل {result.new_students} طالب جديد.'
     messages.success(request, summary)
     if result.unknown_courses:
         messages.warning(
             request,
-            'التخصصات دي مش موجودة في البرنامج، فاتسجلت كاسم في العرض بس: ' + '، '.join(sorted(result.unknown_courses)),
+            'هذي التخصصات غير موجودة في البرنامج، فتم تسجيلها كاسم في العرض بس: ' + '، '.join(sorted(result.unknown_courses)),
         )
     return redirect('studentoffer-list')
 

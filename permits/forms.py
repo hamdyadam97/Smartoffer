@@ -22,7 +22,7 @@ class PermitForm(forms.ModelForm):
             'expiry_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}, format='%Y-%m-%d'),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
-        help_texts = {'expiry_date': 'لو سيبته فاضي: تاريخ نهاية التخصص، أو سنة من تاريخ الإصدار.'}
+        help_texts = {'expiry_date': 'إذا تركته فاضي: تاريخ نهاية التخصص، أو سنة من تاريخ الإصدار.'}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -42,7 +42,7 @@ class PermitForm(forms.ModelForm):
         cleaned = super().clean()
         student, course = cleaned.get('student'), cleaned.get('course')
         if student and course and course.branch_id and course.branch_id != student.branch_id:
-            self.add_error('course', 'التخصص ده تبع فرع تاني غير فرع الطالب.')
+            self.add_error('course', 'هذا التخصص تابع لفرع ثاني غير فرع الطالب.')
         if student:
             error = issue_error(student, student.branch)
             if error:

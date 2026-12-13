@@ -18,14 +18,14 @@
 
 <form method="post" action="{% url 'portal-email' token %}">
     {% csrf_token %}
-    <label class="form-label fw-bold" for="email">ابعته على إيميلك</label>
+    <label class="form-label fw-bold" for="email">أرسله على إيميلك</label>
     <div class="input-group">
         <input type="email" name="email" id="email" class="form-control" placeholder="name@example.com" dir="ltr" required>
         <button class="btn btn-primary"><i class="bi bi-envelope"></i> إرسال</button>
     </div>
-    {% if email_sent %}<div class="text-success small mt-2">اتبعت المشهد على {{ email_sent }}.</div>{% endif %}
+    {% if email_sent %}<div class="text-success small mt-2">تم إرسال المشهد على {{ email_sent }}.</div>{% endif %}
     {% if email_error %}<div class="text-danger small mt-2">{{ email_error }}</div>{% endif %}
 </form>
 
-<p class="text-muted small mt-4 mb-0">احتفظ باللينك ده: تقدر تحمّل منه المشهد تاني لمدة 30 يوم.</p>
+<p class="text-muted small mt-4 mb-0">احتفظ بهذا الرابط: تقدر تحمّل منه المشهد مرة ثانية لمدة 30 يوم.</p>
 {% endblock %}

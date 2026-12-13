@@ -59,11 +59,11 @@ def issue_error(student, branch):
     if blocking:
         name, phone = contact_for(blocking)
         return (f'الطالب عنده مشهد نشط من فرع «{blocking.branch.name}» (رقم {blocking.number}). '
-                f'لازم تتواصل مع {name} على {phone or "رقم غير مسجل"} عشان يلغيه الأول.')
+                f'لازم تتواصل مع {name} على {phone or "رقم غير مسجل"} عشان يلغيه أولاً.')
     existing = find_existing_permit(student, branch)
     if existing:
         return (f'الطالب عنده مشهد نشط في نفس الفرع (رقم {existing.number} بتاريخ {existing.issue_date:%Y-%m-%d}). '
-                'مينفعش يتطلع مشهد مكرر.')
+                'ما يصير يطلع له مشهد مكرر.')
     return None
 
 

@@ -60,7 +60,7 @@
             {% for row in table.rows %}
             <tr>{% for v in row %}<td>{{ v|default_if_none:'-' }}</td>{% endfor %}</tr>
             {% empty %}
-            <tr><td colspan="{{ table.headers|length }}" class="text-center text-muted py-4">مفيش بيانات في الفترة دي</td></tr>
+            <tr><td colspan="{{ table.headers|length }}" class="text-center text-muted py-4">ما فيه بيانات في هذي الفترة</td></tr>
             {% endfor %}
         </tbody>
         {% if table.totals and table.rows %}

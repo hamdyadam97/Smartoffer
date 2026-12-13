@@ -205,7 +205,7 @@
                 {% elif is_manager_view %}
                     هذه نظرة عامة على أداء فروعك اليوم
                 {% else %}
-                    دي نظرة على شغلك انت: عروضك ومشاهدك وطلابك
+                    هذي نظرة على شغلك أنت: عروضك ومشاهدك وطلابك
                 {% endif %}
             </p>
         </div>
@@ -289,7 +289,7 @@
             <div class="card-header"><i class="bi bi-patch-check text-primary me-2"></i> المشاهد</div>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item d-flex justify-content-between"><span>كل المشاهد</span><strong>{{ permits_count }}</strong></li>
-                <li class="list-group-item d-flex justify-content-between"><span>نشطة دلوقتي</span><strong class="text-success">{{ permits_active }}</strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>نشطة الحين</span><strong class="text-success">{{ permits_active }}</strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>الشهر ده</span><strong>{{ permits_this_month }}</strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>من البوابة العامة</span><strong>{{ permits_public }}</strong></li>
             </ul>
@@ -315,7 +315,7 @@
                                 <td>{% include 'permits/_status_badge.html' %}</td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="5" class="text-center text-muted py-4">مفيش مشاهد</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-4">ما فيه مشاهد</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>

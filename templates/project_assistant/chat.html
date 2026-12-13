@@ -226,7 +226,7 @@
         <div class="empty-state" id="emptyState">
             <div class="icon">💬</div>
             <h3>مرحباً! أنا مساعدك الذكي</h3>
-            <p>اسألني عن هيكل المشروع، الموديلات، التشغيل، أو أي خطوة مش فاهمها</p>
+            <p>اسألني عن هيكل المشروع، الموديلات، التشغيل، أو أي خطوة ما فهمتها</p>
         </div>
     </div>
 
@@ -235,11 +235,11 @@
     </div>
 
     <div class="suggestions">
-        <button onclick="sendSuggestion('إزاي بيشتغل نظام الصلاحيات؟')">نظام الصلاحيات</button>
+        <button onclick="sendSuggestion('كيف يشتغل نظام الصلاحيات؟')">نظام الصلاحيات</button>
         <button onclick="sendSuggestion('شرحلي موديل الطالب والتسجيل')">الطلاب والتسجيل</button>
-        <button onclick="sendSuggestion('إزاي بعمل تشغيل محلي للمشروع؟')">التشغيل المحلي</button>
-        <button onclick="sendSuggestion('عايز أفهم نظام المدفوعات')">المدفوعات</button>
-        <button onclick="sendSuggestion('هيكل المشروع عامل إزاي؟')">هيكل المشروع</button>
+        <button onclick="sendSuggestion('كيف أشغّل المشروع محلياً؟')">التشغيل المحلي</button>
+        <button onclick="sendSuggestion('أبي أفهم نظام المدفوعات')">المدفوعات</button>
+        <button onclick="sendSuggestion('وش هيكل المشروع؟')">هيكل المشروع</button>
     </div>
 
     <div class="chat-input-area">
@@ -307,7 +307,7 @@
                 appendMessage('assistant', data.answer);
             }
         } catch (err) {
-            appendMessage('assistant', '❌ مش قادر أوصل للسيرفر، جرب تاني.');
+            appendMessage('assistant', '❌ ما قدرت أوصل للسيرفر، حاول مرة ثانية.');
         } finally {
             typing.classList.remove('active');
             sendBtn.disabled = false;

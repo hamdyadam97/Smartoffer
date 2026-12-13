@@ -16,19 +16,19 @@ class LoginAndResetTests(TestCase):
     def test_wrong_password_shows_clear_error_and_keeps_email(self):
         response = self.client.post(reverse('login'), {'username': 'ali@example.com', 'password': 'wrong'})
         self.assertContains(response, 'كلمة المرور غلط')
-        self.assertNotContains(response, 'مش مسجل')
+        self.assertNotContains(response, 'غير مسجل')
         self.assertContains(response, 'alert alert-danger')
         self.assertContains(response, 'value="ali@example.com"')
 
     def test_unknown_email_message(self):
         response = self.client.post(reverse('login'), {'username': 'nobody@example.com', 'password': 'x'})
-        self.assertContains(response, 'الإيميل ده مش مسجل')
+        self.assertContains(response, 'هذا الإيميل غير مسجل')
 
     def test_inactive_account_message(self):
         self.person.is_active = False
         self.person.save()
         response = self.client.post(reverse('login'), {'username': 'ali@example.com', 'password': 'Old-pass-123'})
-        self.assertContains(response, 'الحساب ده موقوف')
+        self.assertContains(response, 'هذا الحساب موقوف')
 
     def test_login_ok_and_next(self):
         response = self.client.post(reverse('login') + '?next=/permits/', {'username': 'ALI@example.com',
@@ -52,27 +52,27 @@ class LoginAndResetTests(TestCase):
 
     def test_full_reset_flow(self):
         response = self.request_code()
-        self.assertContains(response, 'بعتنا كود من 6 أرقام على ali@example.com')
+        self.assertContains(response, 'أرسلنا كود من 6 أرقام على ali@example.com')
         self.assertEqual(mail.outbox[-1].to, ['ali@example.com'])
         response = self.client.post(reverse('password-reset-verify'), {
             'code': self.sent_code(), 'password1': 'New-pass-456!', 'password2': 'New-pass-456!'}, follow=True)
-        self.assertContains(response, 'اتغيرت كلمة المرور')
+        self.assertContains(response, 'تم تغيير كلمة المرور')
         self.person.refresh_from_db()
         self.assertTrue(self.person.check_password('New-pass-456!'))
         self.assertFalse(PasswordResetCode.objects.filter(used=False).exists())
 
     def test_unknown_email_is_reported(self):
         response = self.request_code('nobody@example.com')
-        self.assertContains(response, 'الإيميل ده مش مسجل')
+        self.assertContains(response, 'هذا الإيميل غير مسجل')
         self.assertEqual(len(mail.outbox), 0)
         self.person.is_active = False
         self.person.save()
-        self.assertContains(self.request_code(), 'الحساب ده موقوف')
+        self.assertContains(self.request_code(), 'هذا الحساب موقوف')
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend')
     def test_email_not_configured_is_reported(self):
         response = self.request_code()
-        self.assertContains(response, 'إرسال الإيميلات مش متظبط على السيرفر')
+        self.assertContains(response, 'إرسال الإيميلات غير مفعّل على السيرفر')
         self.assertFalse(PasswordResetCode.objects.exists())
 
     def test_wrong_code_counts_attempts(self):
@@ -82,7 +82,7 @@ class LoginAndResetTests(TestCase):
         for left in (4, 3, 2, 1):
             response = self.client.post(reverse('password-reset-verify'), {
                 'code': wrong, 'password1': 'New-pass-456!', 'password2': 'New-pass-456!'})
-            self.assertContains(response, f'فاضلك {left} محاولات')
+            self.assertContains(response, f'باقي لك {left} محاولات')
         self.client.post(reverse('password-reset-verify'), {'code': wrong, 'password1': 'New-pass-456!',
                                                              'password2': 'New-pass-456!'})
         # حتى الكود الصح مابقاش ينفع
@@ -102,7 +102,7 @@ class LoginAndResetTests(TestCase):
             self.assertContains(response, 'اطلب كود جديد')
         self.request_code()
         response = self.request_code()
-        self.assertContains(response, 'اتبعت أكتر من كود')
+        self.assertContains(response, 'تم إرسال أكثر من كود')
         self.assertEqual(len(mail.outbox), 3)
 
     def test_verify_without_request_redirects(self):
@@ -111,7 +111,7 @@ class LoginAndResetTests(TestCase):
     @override_settings(EMAIL_BACKEND='accounts.test_login_reset.BrokenBackend')
     def test_email_failure_is_reported(self):
         response = self.request_code()
-        self.assertContains(response, 'مشكلة في إرسال الإيميل')
+        self.assertContains(response, 'خطأ في إرسال الإيميل')
         self.assertFalse(PasswordResetCode.objects.exists())
 
     def test_login_page_links_to_reset(self):

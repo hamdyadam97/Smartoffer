@@ -95,18 +95,18 @@ class PermitViewTests(PermitTestBase):
         self.assertRedirects(response, reverse('permit-detail', args=[permit.pk]))
         self.assertEqual((permit.branch, permit.issued_by, permit.study_mode), (self.riyadh, self.admin, 'online'))
         send.assert_called_once_with(permit, '0501234567')
-        self.assertContains(response, 'اتبعت المشهد واتساب')
+        self.assertContains(response, 'تم إرسال المشهد واتساب')
 
     def test_create_blocked_shows_message(self):
         self.issue()
         response = self.client.post(reverse('permit-create'), {'student': self.student.pk, 'course': self.course.pk})
-        self.assertContains(response, 'مينفعش يتطلع مشهد مكرر')
+        self.assertContains(response, 'ما يصير يطلع له مشهد مكرر')
         self.assertEqual(Permit.objects.count(), 1)
 
     def test_course_from_another_branch_rejected(self):
         hafr_course = Course.objects.create(program_type='دورة', name='تصوير', branch=self.hafr)
         response = self.client.post(reverse('permit-create'), {'student': self.student.pk, 'course': hafr_course.pk})
-        self.assertContains(response, 'تبع فرع تاني')
+        self.assertContains(response, 'تابع لفرع ثاني')
         self.assertFalse(Permit.objects.exists())
 
     def test_create_from_offer_prefills_and_links(self):
@@ -212,7 +212,7 @@ class PermitPdfTests(PermitTestBase):
         self.assertTrue(build_pdf(self.issue()).startswith(b'%PDF'))
         # المعاينة بتوضح الغلط بدل ما ترجع للافتراضي
         response = self.client.get(reverse('permittemplate-preview', args=[template.pk]), follow=True)
-        self.assertContains(response, 'القالب فيه غلط')
+        self.assertContains(response, 'القالب فيه خطأ')
         self.assertContains(response, 'hijri_tags')
 
     def test_template_create_and_edit_pages(self):
