@@ -52,7 +52,7 @@ class PersonRoleMixin(forms.Form):
     )
     all_branches = forms.BooleanField(
         required=False,
-        label='الدور على كل الفروع (مش الفرع الرئيسي بس)',
+        label='الدور على كل الفروع (مو الفرع الرئيسي بس)',
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
     )
 
@@ -62,17 +62,22 @@ class PersonRoleMixin(forms.Form):
 
     def _set_role_initial(self):
         person = self.instance
-        if person.pk and person.branch_id:
-            current = person.employee_roles.filter(branch_id=person.branch_id).first()
-            if current:
-                self.fields['role'].initial = current.role_id
-                if 'all_branches' in self.fields:
-                    self.fields['all_branches'].initial = person.has_role_on_all_branches(current.role)
+        if not person.pk:
+            return
+        roles = person.employee_roles
+        # موظف عام (من غير فرع رئيسي): أي دور عليه
+        current = roles.filter(branch_id=person.branch_id).first() if person.branch_id else roles.first()
+        if current:
+            self.fields['role'].initial = current.role_id
+            if 'all_branches' in self.fields:
+                self.fields['all_branches'].initial = person.has_role_on_all_branches(current.role)
 
     def save_role(self, person):
         from core.models import Branch
         role = self.cleaned_data.get('role')
-        if not role or not person.branch_id:
+        if not role:
+            return
+        if not person.branch_id and not self.cleaned_data.get('all_branches'):
             return
         if 'all_branches' in self.fields:
             # مدير النظام: اللي في الفورم هو الدور كله، فبنشيل أي أدوار قديمة على فروع تانية
@@ -90,8 +95,9 @@ class PersonRoleMixin(forms.Form):
 
     def clean(self):
         cleaned_data = super().clean()
-        if cleaned_data.get('role') and not cleaned_data.get('branch'):
-            self.add_error('branch', 'لازم تختار الفرع الرئيسي عشان الدور يتطبق عليه.')
+        # الموظف العام (على كل الفروع) ما يحتاج فرع رئيسي
+        if cleaned_data.get('role') and not cleaned_data.get('branch') and not cleaned_data.get('all_branches'):
+            self.add_error('branch', 'اختر الفرع الرئيسي، أو حدد «على كل الفروع» إذا كان الموظف عام لكل الفروع.')
         return cleaned_data
 
 

@@ -56,7 +56,7 @@
                     <td>{{ person.get_full_name }}</td>
                     <td>{{ person.email }}</td>
                     <td><code>{{ person.slug }}</code></td>
-                    <td>{{ person.branch|default:"-" }}</td>
+                    <td>{% if person.branch %}{{ person.branch }}{% elif person.has_role_on_all_branches %}<span class="badge bg-info">كل الفروع</span>{% else %}-{% endif %}</td>
                     <td>{{ person.get_main_role|default:"-" }}</td>
                     <td>
                         {% if person.is_active %}
@@ -117,7 +117,7 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="id_role" class="form-label">الدور <small class="text-muted">(الموظف بياخد صلاحيات الدور على طول)</small></label>
+                            <label for="id_role" class="form-label">الدور <small class="text-muted">(الموظف ياخذ صلاحيات الدور مباشرة)</small></label>
                             <select name="role" id="id_role" class="form-select">
                                 <option value="">---------</option>
                                 {% for role in roles %}
@@ -127,12 +127,12 @@
                             {% if user.is_superuser %}
                             <div class="form-check mt-2">
                                 <input type="checkbox" name="all_branches" id="id_all_branches" class="form-check-input">
-                                <label for="id_all_branches" class="form-check-label">على كل الفروع <small class="text-muted">(مثلاً مدير عام). من غيرها: على الفرع الرئيسي بس</small></label>
+                                <label for="id_all_branches" class="form-check-label">على كل الفروع <small class="text-muted">(موظف عام أو الإدارة: يرسل لطلاب أي فرع). بدونها: على الفرع الرئيسي بس</small></label>
                             </div>
                             {% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="id_branch" class="form-label">الفرع الرئيسي</label>
+                            <label for="id_branch" class="form-label">الفرع الرئيسي {% if user.is_superuser %}<small class="text-muted">(اتركه فاضي للموظف العام على كل الفروع)</small>{% endif %}</label>
                             <select name="branch" id="id_branch" class="form-select">
                                 <option value="">---------</option>
                                 {% for branch in branches %}
