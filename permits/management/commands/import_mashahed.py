@@ -407,6 +407,10 @@ class Command(BaseCommand):
                 if timezone.is_naive(created):
                     created = timezone.make_aware(created, timezone.UTC)
                 Permit.objects.filter(pk=permit.pk).update(created_at=created)
+            owner = issued_by or referral
+            if owner and student.created_by_id is None:  # صاحب الطالب: اللي أصدر مشهده أو اللي جه من رابطه
+                Student.objects.filter(pk=student.pk, created_by__isnull=True).update(created_by=owner)
+                student.created_by = owner
             self.stats['permits_new'] += 1
 
     # ------------------------------------------------------------------ templates

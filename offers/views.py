@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from core.models import Branch
 from courses.models import Course
 from students.models import Student
+from students.visibility import visible_students
 from .models import StudentOffer, OfferRecipient, OfferNote
 from .forms import StudentOfferForm, OfferRecipientForm, OfferRecipientAddForm, OfferNoteForm, QuickOfferForm
 from .whatsapp import send_whatsapp_pdf
@@ -910,8 +911,8 @@ class StudentOfferDetailView(BranchPermissionMixin, DetailView):
             context['courses'] = filter_by_branch(
                 Course.objects.select_related('branch'), self.request.user, 'branch', perm='view_studentoffer', include_shared=True
             )
-            context['all_students'] = filter_by_branch(
-                Student.objects.select_related('contact'), self.request.user, 'branch', perm='view_student'
+            context['all_students'] = visible_students(
+                self.request.user, Student.objects.select_related('contact'), perm='view_student'
             )
             context['all_offers'] = filter_by_branch(
                 StudentOffer.objects.select_related('branch', 'course'), self.request.user, 'branch', perm='view_studentoffer'

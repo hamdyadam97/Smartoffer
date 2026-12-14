@@ -6,10 +6,18 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404
 
-from accounts.mixins import BranchPermissionMixin, filter_by_branch
+from accounts.mixins import BranchPermissionMixin
 
 from .models import Contact, Student
 from .forms import StudentForm
+from .visibility import can_see_student, visible_students
+
+
+class OwnStudentsMixin:
+    """الموظف العادي يفتح طلابه بس (غيرهم يطلع 404)، والمدير يفتح كل طلاب فرعه."""
+
+    def get_queryset(self):
+        return visible_students(self.request.user, super().get_queryset(), perm=self.required_perm)
 
 
 class StudentListView(BranchPermissionMixin, ListView):
@@ -22,7 +30,7 @@ class StudentListView(BranchPermissionMixin, ListView):
 
     def get_queryset(self):
         queryset = Student.objects.select_related('contact', 'branch').all()
-        queryset = filter_by_branch(queryset, self.request.user, 'branch', perm=self.required_perm)
+        queryset = visible_students(self.request.user, queryset, perm=self.required_perm)
         search = self.request.GET.get('search')
         if search:
             queryset = queryset.filter(
@@ -50,7 +58,7 @@ class StudentListView(BranchPermissionMixin, ListView):
         return context
 
 
-class StudentDetailView(BranchPermissionMixin, DetailView):
+class StudentDetailView(OwnStudentsMixin, BranchPermissionMixin, DetailView):
     required_perm = 'view_student'
     model = Student
     slug_field = 'slug'
@@ -111,10 +119,11 @@ class StudentCreateView(BranchPermissionMixin, CreateView):
         }
         contact = Contact.objects.create(**contact_data)
         form.instance.contact = contact
+        form.instance.created_by = self.request.user
         return super().form_valid(form)
 
 
-class StudentUpdateView(BranchPermissionMixin, UpdateView):
+class StudentUpdateView(OwnStudentsMixin, BranchPermissionMixin, UpdateView):
     required_perm = 'change_student'
     model = Student
     slug_field = 'slug'
@@ -150,7 +159,7 @@ class StudentUpdateView(BranchPermissionMixin, UpdateView):
         return super().form_valid(form)
 
 
-class StudentDeleteView(BranchPermissionMixin, DeleteView):
+class StudentDeleteView(OwnStudentsMixin, BranchPermissionMixin, DeleteView):
     required_perm = 'delete_student'
     model = Student
     slug_field = 'slug'
@@ -189,7 +198,8 @@ def student_create_ajax(request):
             contact=contact,
             branch=form.cleaned_data['branch'],
             level=form.cleaned_data['level'],
-            preferred_contact=form.cleaned_data['preferred_contact']
+            preferred_contact=form.cleaned_data['preferred_contact'],
+            created_by=request.user,
         )
         return JsonResponse({'success': True, 'message': 'تم إنشاء الطالب بنجاح', 'id': student.id, 'slug': student.slug})
     return JsonResponse({'success': False, 'errors': form.errors}, status=400)
@@ -199,7 +209,7 @@ def student_create_ajax(request):
 @login_required
 def student_update_ajax(request, pk):
     student = get_object_or_404(Student, pk=pk)
-    if not request.user.has_perm('change_student', branch=student.branch):
+    if not can_see_student(request.user, student, 'change_student'):
         return JsonResponse({'success': False, 'message': 'غير مسموح لك دخول هنا'}, status=403)
     form = StudentForm(request.POST, request.FILES, instance=student, user=request.user)
     if form.is_valid():

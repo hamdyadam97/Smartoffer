@@ -4,6 +4,7 @@ from django.db.models import Q
 from core.models import Branch
 from courses.models import Course
 from students.models import Student
+from students.visibility import visible_students
 from .models import Permit, PermitTemplate
 from .services import issue_error
 
@@ -28,7 +29,7 @@ class PermitForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         branch_ids = [b.pk for b in user.get_branches_for_perm('add_permit')]
-        self.fields['student'].queryset = (Student.objects.filter(branch__in=branch_ids)
+        self.fields['student'].queryset = (visible_students(user, Student.objects.all(), perm='add_permit')
                                            .select_related('contact', 'branch').order_by('contact__first_name'))
         self.fields['student'].label_from_instance = (
             lambda s: f'{s.contact.get_full_name()} - {s.contact.identity_number or s.contact.mobile or ""} ({s.branch.name})')

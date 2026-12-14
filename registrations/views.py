@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from accounts.mixins import BranchPermissionMixin, filter_by_branch
 from courses.models import Course
 from students.models import Student
+from students.visibility import visible_students
 from .models import Account, AttachType, Attach, AccountAttach, AccountCondition, AccountNote
 from .forms import (
     AccountForm, AttachTypeForm, AttachForm,
@@ -53,7 +54,7 @@ class AccountListView(BranchPermissionMixin, ListView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         context['courses'] = filter_by_branch(Course.objects.select_related('branch'), user, 'branch', perm='add_registration', include_shared=True)
-        context['students'] = filter_by_branch(Student.objects.select_related('contact'), user, 'branch', perm='add_registration')
+        context['students'] = visible_students(user, Student.objects.select_related('contact'), perm='add_registration')
         return context
 
 
@@ -73,7 +74,7 @@ class AccountDetailView(BranchPermissionMixin, DetailView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         context['courses'] = filter_by_branch(Course.objects.select_related('branch'), user, 'branch', perm='change_registration', include_shared=True)
-        context['students'] = filter_by_branch(Student.objects.select_related('contact'), user, 'branch', perm='change_registration')
+        context['students'] = visible_students(user, Student.objects.select_related('contact'), perm='change_registration')
         return context
 
 

@@ -60,6 +60,9 @@ class Student(models.Model):
     branch = models.ForeignKey('core.Branch', on_delete=models.PROTECT, related_name='students', verbose_name='الفرع')
     level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default='مبتدئ', db_index=True, verbose_name='المستوى')
     preferred_contact = models.CharField(max_length=20, choices=CONTACT_CHOICES, default='whatsapp', db_index=True, verbose_name='طريقة التواصل المفضلة')
+    # صاحب الطالب: الموظف اللي ضافه. الموظف العادي يشوف طلابه بس، والمدير يشوف كل طلاب فرعه
+    created_by = models.ForeignKey('accounts.Person', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='created_students', verbose_name='أضافه')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

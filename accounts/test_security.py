@@ -136,7 +136,9 @@ class SecurityTests(TestCase):
         data = {}
         for branch in (self.mine, self.other):
             course = Course.objects.create(name='m', branch=branch, target_level='الكل')
-            student = Student.objects.create(contact=Contact.objects.create(first_name=branch.name, forth_name='x'), branch=branch)
+            # الطالبين باسم نفس الموظف: طالب الفرع التاني لازم يختفي برضه (صلاحيته على فرعه بس)
+            student = Student.objects.create(contact=Contact.objects.create(first_name=branch.name, forth_name='x'),
+                                             branch=branch, created_by=self.manager)
             Account.objects.create(course=course, student=student, code=branch.code)
             data[branch.pk] = (course, student)
         course, student = data[self.mine.pk]

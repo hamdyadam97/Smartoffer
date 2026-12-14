@@ -117,7 +117,7 @@ def _find_student(phone, branch):
     return None
 
 
-def _create_student(name, phone, branch):
+def _create_student(name, phone, branch, user=None):
     parts = name.split()
     contact = Contact.objects.create(
         first_name=parts[0],
@@ -126,7 +126,7 @@ def _create_student(name, phone, branch):
         forth_name=parts[-1] if len(parts) > 1 else '',
         mobile=_digits(phone),
     )
-    return Student.objects.create(contact=contact, branch=branch)
+    return Student.objects.create(contact=contact, branch=branch, created_by=user)
 
 
 def read_rows(uploaded_file):
@@ -208,7 +208,7 @@ def import_offers(uploaded_file, user, default_branch, allowed_branches, registe
             if student:
                 result.linked_students += 1
             elif register_students:
-                student = _create_student(item['name'], item['phone'], item['branch'])
+                student = _create_student(item['name'], item['phone'], item['branch'], user)
                 result.new_students += 1
 
             offer = StudentOffer.objects.create(

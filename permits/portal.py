@@ -101,7 +101,7 @@ class PortalError(Exception):
     pass
 
 
-def _student_for(data, branch):
+def _student_for(data, branch, owner=None):
     """الطالب برقم الهوية. لو مسجل لازم الجوال يطابق (عشان محدش يطلّع مشهد باسم حد تاني)."""
     students = list(Student.objects.select_related('contact').filter(contact__identity_number=data['national_id']))
     if students:
@@ -120,14 +120,15 @@ def _student_for(data, branch):
         third_name=' '.join(parts[2:-1]) if len(parts) > 3 else '', forth_name=parts[-1],
         identity_number=data['national_id'], mobile=data['phone'],
     )
-    return Student.objects.create(contact=contact, branch=branch)
+    # الطالب الجديد من رابط موظف يتسجل باسم الموظف
+    return Student.objects.create(contact=contact, branch=branch, created_by=owner)
 
 
 def issue_public_permit(data, referral=None):
     """بيرجّع (المشهد، اتعمل جديد؟). نفس قواعد الموظف: مشهد نشط في فرع تاني بيمنع، ونفس الفرع بيرجّع القديم."""
     branch, course = data['branch'], data['course']
     with transaction.atomic():
-        student = _student_for(data, branch)
+        student = _student_for(data, branch, owner=referral.person if referral else None)
         existing = services.find_existing_permit(student, branch)
         if existing:
             return existing, False

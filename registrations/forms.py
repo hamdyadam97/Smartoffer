@@ -1,6 +1,7 @@
 from django import forms
 from django.db.models import Q
 from students.models import Student
+from students.visibility import visible_students
 from .models import Account, AttachType, Attach, AccountAttach, AccountCondition, AccountNote
 
 
@@ -19,9 +20,11 @@ class AccountForm(forms.ModelForm):
                 self.fields['course'].queryset = Course.objects.filter(
                     Q(branch_id__in=allowed_ids) | Q(branch__isnull=True)
                 ).order_by('-created_at')
-                self.fields['student'].queryset = Student.objects.filter(
-                    branch_id__in=allowed_ids
-                ).order_by('-created_at')
+                # الموظف يختار من طلابه بس (والمدير من طلاب فرعه)، والطالب الحالي للتسجيل يفضل موجود
+                students = visible_students(user, Student.objects.all(), perm=perm)
+                if self.instance and self.instance.student_id:
+                    students = students | Student.objects.filter(pk=self.instance.student_id)
+                self.fields['student'].queryset = students.distinct().order_by('-created_at')
         self.fields['course'].label = 'التخصص'
         self.fields['course'].label_from_instance = lambda obj: obj.get_display_name()
 
