@@ -24,9 +24,10 @@ class BranchScopeSmokeTests(TestCase):
         # تخصص لكل الفروع + تخصص لكل فرع
         self.shared = Course.objects.create(program_type='دبلوم', name='الموارد البشرية', branch=None)
         self.admin = Person.objects.create_user(email='admin@example.com', password='x', is_superuser=True)
+        # الموظف هو صاحب الطلاب والعروض في الفرعين: بيانات فرع الرياض لازم تختفي برضه لأن صلاحيته على حفر الباطن بس
+        self.employee = Person.objects.create_user(email='hafr@example.com', password='x', branch=self.hafr)
         self.data = {b.pk: self._fill(b) for b in (self.riyadh, self.hafr)}
 
-        self.employee = Person.objects.create_user(email='hafr@example.com', password='x', branch=self.hafr)
         role = Role.objects.create(name='موظف')
         for codename in VIEW_PERMS:
             action, model_name = codename.split('_', 1)
@@ -42,11 +43,12 @@ class BranchScopeSmokeTests(TestCase):
         course = Course.objects.create(program_type='دورة', name=f'لغة {branch.name}', branch=branch, target_level='الكل')
         student = Student.objects.create(
             contact=Contact.objects.create(first_name=f's{branch.code}', forth_name='x'), branch=branch,
+            created_by=self.employee,
         )
         account = Account.objects.create(course=course, student=student, code=branch.code)
         offer = StudentOffer.objects.create(
             title=self.shared.get_display_name(), content='c', branch=branch, course=self.shared,
-            created_by=self.admin,
+            created_by=self.employee,
         )
         return {'course': course, 'account': account, 'offer': offer}
 

@@ -1,6 +1,13 @@
 from django import forms
 from django.db.models import Q
 from .models import StudentOffer, OfferRecipient, OfferNote
+from .visibility import visible_offers
+
+
+def _students(user, qs, perm, branch_ids):
+    """طلاب الموظف بس (والمدير طلاب فرعه) في الفروع المسموحة."""
+    from students.visibility import visible_students
+    return visible_students(user, qs.filter(branch__in=branch_ids), perm='view_student')
 
 
 class StudentOfferForm(forms.ModelForm):
@@ -47,8 +54,8 @@ class OfferRecipientForm(forms.ModelForm):
         if user is not None:
             perm = 'change_studentoffer' if self.instance and self.instance.pk else 'add_studentoffer'
             branch_ids = [b.pk for b in user.get_branches_for_perm(perm)]
-            self.fields['offer'].queryset = self.fields['offer'].queryset.filter(branch__in=branch_ids)
-            self.fields['student'].queryset = self.fields['student'].queryset.filter(branch__in=branch_ids)
+            self.fields['offer'].queryset = visible_offers(user, self.fields['offer'].queryset, perm=perm)
+            self.fields['student'].queryset = _students(user, self.fields['student'].queryset, perm, branch_ids)
 
     class Meta:
         model = OfferRecipient
@@ -68,7 +75,8 @@ class OfferRecipientAddForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if user is not None:
             branch_ids = [b.pk for b in user.get_branches_for_perm('change_studentoffer')]
-            self.fields['student'].queryset = self.fields['student'].queryset.filter(branch__in=branch_ids)
+            self.fields['student'].queryset = _students(user, self.fields['student'].queryset,
+                                                        'change_studentoffer', branch_ids)
 
     class Meta:
         model = OfferRecipient
@@ -134,7 +142,7 @@ class OfferNoteForm(forms.ModelForm):
         if user is not None:
             perm = 'change_offernote' if self.instance and self.instance.pk else 'add_offernote'
             branch_ids = [b.pk for b in user.get_branches_for_perm(perm)]
-            self.fields['offer'].queryset = self.fields['offer'].queryset.filter(branch__in=branch_ids)
+            self.fields['offer'].queryset = visible_offers(user, self.fields['offer'].queryset, perm=perm)
 
     class Meta:
         model = OfferNote

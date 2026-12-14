@@ -79,6 +79,23 @@ class OfferExportTests(TestCase):
         self.client.force_login(Person.objects.create_user(email='x@example.com', password='x'))
         self.assertEqual(self.client.get(reverse('studentoffer-export-pdf')).status_code, 403)
 
+    def test_list_page_shows_own_offers_only(self):
+        self.client.force_login(self.ali)
+        response = self.client.get(reverse('studentoffer-list'))
+        self.assertEqual(set(response.context['offers']), {self.old, self.new})
+        # عرض موظف ثاني: ما يفتح ولا ينعدل ولا ينحذف
+        self.assertEqual(self.client.get(reverse('studentoffer-detail', args=[self.saras.slug])).status_code, 404)
+        self.assertIn(self.client.post(reverse('studentoffer-delete', args=[self.saras.slug])).status_code, (403, 404))
+        self.assertTrue(StudentOffer.objects.filter(pk=self.saras.pk).exists())
+        self.assertEqual(self.client.get(reverse('studentoffer-detail', args=[self.new.slug])).status_code, 200)
+        recipients = self.client.get(reverse('offerrecipient-list')).context['recipients']
+        self.assertEqual({r.offer_id for r in recipients}, {self.old.pk, self.new.pk})
+
+    def test_manager_list_shows_branch_offers(self):
+        self.client.force_login(self.boss)
+        response = self.client.get(reverse('studentoffer-list'))
+        self.assertEqual(set(response.context['offers']), {self.old, self.new, self.saras})
+
     def test_list_page_filters_and_button(self):
         self.client.force_login(self.boss)
         response = self.client.get(reverse('studentoffer-list'), {'q': 'فهد'})

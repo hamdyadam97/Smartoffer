@@ -8,10 +8,8 @@ from django.db.models import Prefetch, Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from accounts.mixins import filter_by_branch
 from .models import OfferRecipient, StudentOffer
-
-MANAGER_PERM = 'view_branch_dashboard'
+from .visibility import MANAGER_PERM, visible_offers
 MAX_ROWS = 3000
 
 
@@ -56,11 +54,7 @@ def apply_filters(qs, f):
 
 
 def exportable_offers(user):
-    qs = filter_by_branch(StudentOffer.objects.all(), user, 'branch', perm='view_studentoffer')
-    if user.is_executive():
-        return qs
-    managed = [b.pk for b in user.get_branches_for_perm(MANAGER_PERM)]
-    return qs.filter(Q(branch_id__in=managed) | Q(created_by=user))
+    return visible_offers(user, StudentOffer.objects.all())
 
 
 def recipients_text(offer):

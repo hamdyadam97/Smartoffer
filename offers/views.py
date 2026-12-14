@@ -18,6 +18,7 @@ from courses.models import Course
 from students.models import Student
 from students.visibility import visible_students
 from . import export as offer_export
+from .visibility import OwnOffersMixin, visible_offers
 from .models import StudentOffer, OfferRecipient, OfferNote
 from .forms import StudentOfferForm, OfferRecipientForm, OfferRecipientAddForm, OfferNoteForm, QuickOfferForm
 from .whatsapp import send_whatsapp_pdf
@@ -457,7 +458,7 @@ def build_offer_pdf(offer, recipient=None):
 @login_required
 def export_studentoffer_pdf(request, slug):
     """Export offer as a clean, modern one-page PDF."""
-    offer = get_object_or_404(StudentOffer, slug=slug)
+    offer = get_object_or_404(visible_offers(request.user), slug=slug)
     if not request.user.has_perm('view_studentoffer', branch=offer.branch):
         raise PermissionDenied('غير مسموح لك دخول هنا')
 
@@ -548,7 +549,7 @@ def send_offer_email(offer, recipient, email):
 @login_required
 def send_offer_to_recipient(request, slug, recipient_pk):
     """Send an offer to a single recipient via their preferred channel."""
-    offer = get_object_or_404(StudentOffer, slug=slug)
+    offer = get_object_or_404(visible_offers(request.user), slug=slug)
     if not request.user.has_perm('change_studentoffer', branch=offer.branch):
         raise PermissionDenied('غير مسموح لك دخول هنا')
     recipient = get_object_or_404(OfferRecipient, pk=recipient_pk, offer=offer)
@@ -612,7 +613,7 @@ def send_offer_to_recipient(request, slug, recipient_pk):
 @login_required
 def add_recipient_to_offer(request, slug):
     """Add a recipient directly to a specific offer (HTML form fallback)."""
-    offer = get_object_or_404(StudentOffer, slug=slug)
+    offer = get_object_or_404(visible_offers(request.user), slug=slug)
     if not request.user.has_perm('change_studentoffer', branch=offer.branch):
         raise PermissionDenied('غير مسموح لك دخول هنا')
     if request.method == 'POST':
@@ -635,7 +636,7 @@ def add_recipient_to_offer(request, slug):
 @login_required
 def studentoffer_add_recipient_ajax(request, slug):
     """AJAX endpoint to add a recipient to an offer from a modal."""
-    offer = get_object_or_404(StudentOffer, slug=slug)
+    offer = get_object_or_404(visible_offers(request.user), slug=slug)
     if not request.user.has_perm('change_studentoffer', branch=offer.branch):
         raise PermissionDenied('غير مسموح لك دخول هنا')
     form = OfferRecipientAddForm(request.POST, user=request.user)
@@ -664,7 +665,7 @@ def studentoffer_add_recipient_ajax(request, slug):
 @login_required
 def send_offer_to_all(request, slug):
     """Send the offer to all recipients via their preferred channels."""
-    offer = get_object_or_404(StudentOffer, slug=slug)
+    offer = get_object_or_404(visible_offers(request.user), slug=slug)
     if not request.user.has_perm('change_studentoffer', branch=offer.branch):
         raise PermissionDenied('غير مسموح لك دخول هنا')
     recipients = offer.recipients.select_related('student__contact').all()
@@ -875,8 +876,7 @@ class StudentOfferListView(BranchPermissionMixin, ListView):
     branch_field = 'branch'
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        queryset = filter_by_branch(queryset, self.request.user, self.branch_field, perm=self.required_perm)
+        queryset = visible_offers(self.request.user, super().get_queryset(), perm=self.required_perm)
         return offer_export.apply_filters(queryset, offer_export.read_filters(self.request.GET))
 
     def get_context_data(self, **kwargs):
@@ -895,7 +895,7 @@ class StudentOfferListView(BranchPermissionMixin, ListView):
         return context
 
 
-class StudentOfferDetailView(BranchPermissionMixin, DetailView):
+class StudentOfferDetailView(OwnOffersMixin, BranchPermissionMixin, DetailView):
     model = StudentOffer
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
@@ -921,9 +921,8 @@ class StudentOfferDetailView(BranchPermissionMixin, DetailView):
             context['all_students'] = visible_students(
                 self.request.user, Student.objects.select_related('contact'), perm='view_student'
             )
-            context['all_offers'] = filter_by_branch(
-                StudentOffer.objects.select_related('branch', 'course'), self.request.user, 'branch', perm='view_studentoffer'
-            )
+            context['all_offers'] = visible_offers(
+                self.request.user, StudentOffer.objects.select_related('branch', 'course'))
         return context
 
 
@@ -945,7 +944,7 @@ class StudentOfferCreateView(BranchPermissionMixin, SuccessMessageMixin, CreateV
         return super().form_valid(form)
 
 
-class StudentOfferUpdateView(BranchPermissionMixin, SuccessMessageMixin, UpdateView):
+class StudentOfferUpdateView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, UpdateView):
     model = StudentOffer
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
@@ -962,7 +961,7 @@ class StudentOfferUpdateView(BranchPermissionMixin, SuccessMessageMixin, UpdateV
         return kwargs
 
 
-class StudentOfferDeleteView(BranchPermissionMixin, SuccessMessageMixin, DeleteView):
+class StudentOfferDeleteView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, DeleteView):
     model = StudentOffer
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
@@ -995,7 +994,7 @@ def studentoffer_create_ajax(request):
 @login_required
 def studentoffer_update_ajax(request, pk):
     try:
-        offer = get_object_or_404(StudentOffer, pk=pk)
+        offer = get_object_or_404(visible_offers(request.user), pk=pk)
         if not request.user.has_perm('change_studentoffer', branch=offer.branch):
             return JsonResponse({'success': False, 'error': 'غير مسموح لك دخول هنا'}, status=403)
         form = StudentOfferForm(request.POST, instance=offer, user=request.user)
@@ -1022,8 +1021,7 @@ class OfferRecipientListView(BranchPermissionMixin, ListView):
     branch_field = 'offer__branch'
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        queryset = filter_by_branch(queryset, self.request.user, self.branch_field, perm=self.required_perm)
+        queryset = visible_offers(self.request.user, super().get_queryset(), perm=self.required_perm, prefix='offer__')
         q = self.request.GET.get('q')
         if q:
             queryset = queryset.filter(
@@ -1036,7 +1034,8 @@ class OfferRecipientListView(BranchPermissionMixin, ListView):
         return queryset
 
 
-class OfferRecipientDetailView(BranchPermissionMixin, DetailView):
+class OfferRecipientDetailView(OwnOffersMixin, BranchPermissionMixin, DetailView):
+    offer_prefix = 'offer__'
     model = OfferRecipient
     template_name = 'offers/offerrecipient_detail.html'
     context_object_name = 'recipient'
@@ -1058,7 +1057,8 @@ class OfferRecipientCreateView(BranchPermissionMixin, SuccessMessageMixin, Creat
         return kwargs
 
 
-class OfferRecipientUpdateView(BranchPermissionMixin, SuccessMessageMixin, UpdateView):
+class OfferRecipientUpdateView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, UpdateView):
+    offer_prefix = 'offer__'
     model = OfferRecipient
     form_class = OfferRecipientForm
     template_name = 'offers/offerrecipient_form.html'
@@ -1073,7 +1073,8 @@ class OfferRecipientUpdateView(BranchPermissionMixin, SuccessMessageMixin, Updat
         return kwargs
 
 
-class OfferRecipientDeleteView(BranchPermissionMixin, SuccessMessageMixin, DeleteView):
+class OfferRecipientDeleteView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, DeleteView):
+    offer_prefix = 'offer__'
     model = OfferRecipient
     template_name = 'offers/offerrecipient_confirm_delete.html'
     success_url = reverse_lazy('offerrecipient-list')
@@ -1095,8 +1096,7 @@ class OfferNoteListView(BranchPermissionMixin, ListView):
     branch_field = 'offer__branch'
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        queryset = filter_by_branch(queryset, self.request.user, self.branch_field, perm=self.required_perm)
+        queryset = visible_offers(self.request.user, super().get_queryset(), perm=self.required_perm, prefix='offer__')
         q = self.request.GET.get('q')
         if q:
             queryset = queryset.filter(
@@ -1106,7 +1106,8 @@ class OfferNoteListView(BranchPermissionMixin, ListView):
         return queryset
 
 
-class OfferNoteDetailView(BranchPermissionMixin, DetailView):
+class OfferNoteDetailView(OwnOffersMixin, BranchPermissionMixin, DetailView):
+    offer_prefix = 'offer__'
     model = OfferNote
     template_name = 'offers/offernote_detail.html'
     context_object_name = 'note'
@@ -1132,7 +1133,8 @@ class OfferNoteCreateView(BranchPermissionMixin, SuccessMessageMixin, CreateView
         return super().form_valid(form)
 
 
-class OfferNoteUpdateView(BranchPermissionMixin, SuccessMessageMixin, UpdateView):
+class OfferNoteUpdateView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, UpdateView):
+    offer_prefix = 'offer__'
     model = OfferNote
     form_class = OfferNoteForm
     template_name = 'offers/offernote_form.html'
@@ -1147,7 +1149,8 @@ class OfferNoteUpdateView(BranchPermissionMixin, SuccessMessageMixin, UpdateView
         return kwargs
 
 
-class OfferNoteDeleteView(BranchPermissionMixin, SuccessMessageMixin, DeleteView):
+class OfferNoteDeleteView(OwnOffersMixin, BranchPermissionMixin, SuccessMessageMixin, DeleteView):
+    offer_prefix = 'offer__'
     model = OfferNote
     template_name = 'offers/offernote_confirm_delete.html'
     success_url = reverse_lazy('offernote-list')
