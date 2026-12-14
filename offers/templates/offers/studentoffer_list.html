@@ -17,12 +17,41 @@
 
 <div class="card mb-4">
     <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-4">
-                <input type="text" name="q" class="form-control" placeholder="بحث..." value="{{ request.GET.q|default:'' }}">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">بحث</label>
+                <input type="text" name="q" class="form-control" placeholder="اسم العرض، الطالب، الجوال..." value="{{ request.GET.q|default:'' }}">
             </div>
             <div class="col-md-2">
-                <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> بحث</button>
+                <label class="form-label small text-muted">من تاريخ</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">إلى تاريخ</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">الحالة</label>
+                <select name="status" class="form-select">
+                    <option value="">كل الحالات</option>
+                    {% for s in statuses %}<option value="{{ s }}" {% if request.GET.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+                </select>
+            </div>
+            {% if branches|length > 1 %}
+            <div class="col-md-3">
+                <label class="form-label small text-muted">الفرع</label>
+                <select name="branch" class="form-select">
+                    <option value="">كل الفروع</option>
+                    {% for b in branches %}<option value="{{ b.pk }}" {% if request.GET.branch == b.pk|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-md-auto d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> بحث</button>
+                <a href="{% url 'studentoffer-list' %}" class="btn btn-outline-secondary">مسح</a>
+                <button type="submit" formaction="{% url 'studentoffer-export-pdf' %}" class="btn btn-danger" title="ينزّل العروض اللي تطابق الفلاتر كملف PDF">
+                    <i class="bi bi-file-earmark-pdf"></i> تصدير PDF
+                </button>
             </div>
         </form>
     </div>

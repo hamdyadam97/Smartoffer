@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+    {{ font_css|safe }}
+    @page { size: A4 landscape; margin: 12mm 10mm 14mm;
+            @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-size: 8pt; color: #888; } }
+    body { font-family: {{ font_stack|safe }}; font-size: 9pt; color: #222; direction: rtl; }
+    h1 { font-size: 15pt; margin: 0 0 4px; }
+    .meta { color: #555; font-size: 8.5pt; margin-bottom: 8px; }
+    .meta span { margin-left: 14px; }
+    .summary { margin: 6px 0 10px; }
+    .summary b { font-size: 11pt; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #3b3f8f; color: #fff; font-weight: bold; padding: 5px 4px; text-align: right; }
+    td { border-bottom: 1px solid #ddd; padding: 4px; vertical-align: top; }
+    tr:nth-child(even) td { background: #f6f6fb; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    .num { white-space: nowrap; direction: ltr; text-align: right; }
+    .person { white-space: nowrap; }
+    .muted { color: #777; font-size: 8pt; }
+    .warn { color: #a15c00; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>تقرير العروض</h1>
+<div class="meta">
+    <span>الموظف: {{ user.get_full_name|default:user.email }}</span>
+    <span>النطاق: {{ scope }}</span>
+    <span>تاريخ الاستخراج: {{ now|date:'Y-m-d H:i' }}</span>
+</div>
+<div class="meta">{% for f in filters %}<span>{{ f }}</span>{% endfor %}</div>
+<div class="summary">عدد العروض: <b>{{ total }}</b> &nbsp;|&nbsp; عدد المستلمين: <b>{{ recipients_count }}</b></div>
+
+<table>
+    <thead>
+        <tr>
+            <th>#</th><th>التاريخ</th><th>العرض</th><th>التخصص</th><th>الفرع</th><th>السعر</th>
+            <th>المستلم</th><th>الجوال</th><th>حالة المستلم</th><th>حالة العرض</th><th>أنشأه</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for offer, people in rows %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td class="num">{{ offer.created_at|date:'Y-m-d' }}</td>
+            <td>{{ offer.title }}</td>
+            <td>{{ offer.course.get_display_name|default:'-' }}</td>
+            <td>{{ offer.branch.name }}</td>
+            <td class="num">{{ offer.price }} {{ offer.branch.company.get_currency_display_name }}</td>
+            <td>{% for name, phone, status in people %}<div class="person">{{ name }}</div>{% empty %}-{% endfor %}</td>
+            <td>{% for name, phone, status in people %}<div class="num">{{ phone|default:'-' }}</div>{% empty %}-{% endfor %}</td>
+            <td>{% for name, phone, status in people %}<div>{{ status }}</div>{% empty %}-{% endfor %}</td>
+            <td>{{ offer.get_status_display }}</td>
+            <td>{{ offer.created_by.get_full_name|default:offer.created_by.email }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" style="text-align:center;padding:20px" class="muted">ما فيه عروض بهذي الفلاتر</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% if truncated %}<div class="warn">الملف فيه أول {{ max_rows }} عرض بس. ضيّق الفترة عشان يطلع الباقي.</div>{% endif %}
+</body>
+</html>

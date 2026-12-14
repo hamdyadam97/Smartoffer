@@ -17,6 +17,7 @@ from core.models import Branch
 from courses.models import Course
 from students.models import Student
 from students.visibility import visible_students
+from . import export as offer_export
 from .models import StudentOffer, OfferRecipient, OfferNote
 from .forms import StudentOfferForm, OfferRecipientForm, OfferRecipientAddForm, OfferNoteForm, QuickOfferForm
 from .whatsapp import send_whatsapp_pdf
@@ -852,6 +853,19 @@ def offer_import(request):
 # StudentOffer
 # ============================================================
 
+@login_required
+def offer_export_pdf(request):
+    """تصدير العروض PDF بنفس فلاتر صفحة العروض."""
+    if not request.user.has_perm_on_any_branch('view_studentoffer'):
+        raise PermissionDenied('غير مسموح لك دخول هنا')
+    filters = offer_export.read_filters(request.GET)
+    pdf = offer_export.build_pdf(request.user, filters)
+    name = f'offers-{timezone.localdate():%Y-%m-%d}.pdf'
+    response = HttpResponse(pdf, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{name}"'
+    return response
+
+
 class StudentOfferListView(BranchPermissionMixin, ListView):
     model = StudentOffer
     template_name = 'offers/studentoffer_list.html'
@@ -863,19 +877,12 @@ class StudentOfferListView(BranchPermissionMixin, ListView):
     def get_queryset(self):
         queryset = super().get_queryset()
         queryset = filter_by_branch(queryset, self.request.user, self.branch_field, perm=self.required_perm)
-        q = self.request.GET.get('q')
-        if q:
-            queryset = queryset.filter(
-                Q(title__icontains=q) |
-                Q(content__icontains=q) |
-                Q(branch__name__icontains=q) |
-                Q(course__name__icontains=q)
-            )
-        return queryset
+        return offer_export.apply_filters(queryset, offer_export.read_filters(self.request.GET))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         from accounts.mixins import filter_by_branch
+        context['statuses'] = [s for s, _ in StudentOffer.STATUS_CHOICES]
         if self.request.user.is_executive():
             context['branches'] = Branch.objects.all().order_by('code', 'name')
             context['courses'] = Course.objects.select_related('branch').all()

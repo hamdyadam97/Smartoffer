@@ -6,6 +6,7 @@ urlpatterns = [
     path('student-offers/', views.StudentOfferListView.as_view(), name='studentoffer-list'),
     path('student-offers/ajax/quick/', views.quick_offer_ajax, name='quick-offer-ajax'),
     path('student-offers/import/', views.offer_import, name='studentoffer-import'),
+    path('student-offers/export/pdf/', views.offer_export_pdf, name='studentoffer-export-pdf'),
     path('student-offers/import/template/', views.offer_import_template, name='studentoffer-import-template'),
     path('student-offers/ajax/branch-template/<int:branch_id>/', views.branch_offer_template_ajax, name='branch-offer-template-ajax'),
     path('student-offers/create/', views.StudentOfferCreateView.as_view(), name='studentoffer-create'),
